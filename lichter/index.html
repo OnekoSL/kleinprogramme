@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102925">
+  <title>Lichter — ein kleines Denkspiel</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="puzzle.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="symbol-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="undo" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-2"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4.6 10A8 8 0 1 1 4 15"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  </svg>
+  <header class="masthead"><a class="brand" href="index.html" aria-label="Lichter Startseite"><svg><use href="#sun"/></svg><span>lichter</span></a></header>
+  <main>
+    <section id="game" class="game" aria-label="Lichterrätsel">
+      <div class="intro"><h1>Lichter<span>aus.</span></h1></div>
+      <div id="board-top" class="board-top"><span id="round-label">Runde 01</span><span id="layer-count" class="layer-count" hidden></span><span class="move-count"><span id="moves">0</span> <span id="move-unit">Züge</span></span></div>
+      <div class="board-shell"><div id="board" class="board" role="group" aria-label="Alle Lichter ausschalten"></div><div class="completion" id="completion" hidden><div class="success-mark"><svg><use href="#check"/></svg></div><span class="success-title">Gelöst.</span><span id="result" class="result"></span><button id="next" class="next" aria-label="Nächstes Rätsel" title="Nächstes Rätsel"><svg><use href="#arrow"/></svg></button></div></div>
+      <div class="controls"><button id="undo-button" class="icon-button" aria-label="Letzten Zug zurücknehmen" title="Zurücknehmen"><svg><use href="#undo"/></svg></button><div id="lights" class="light-meter" aria-label="Leuchtende Felder"></div><button id="reset-button" class="icon-button" aria-label="Dieses Rätsel neu beginnen" title="Runde neu beginnen"><svg><use href="#reset"/></svg></button></div>
+      <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+  <footer><span class="footer-line"></span><svg aria-hidden="true"><use href="#sun"/></svg><span class="footer-line"></span></footer>
+</body>
+</html>

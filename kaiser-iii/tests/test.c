@@ -1,0 +1,248 @@
+#include "game.h"
+#include "save.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sim65.h>
+
+static Game g,copy,loaded;
+static Order orders[4],o,n;
+static Report reports[4],again[4],r;
+static Player p;
+static Election e;
+static U8 wire[SAVE_SIZE],files[6][SAVE_SIZE],exists[6],fault;
+static U16 checks;
+static U32 worst_cycles;
+static U16 wins[4],persona_wins[3],baseline_wins[3];
+static U32 popsum[3],cashsum[3],scoresum[3];
+static U16 personan[3],hunger[3],defaults[3];
+
+#define CHECK(x) do { ++checks; if(!(x)) { printf("FAIL line %u: %s\n",__LINE__,#x); exit(1); } } while(0)
+static U8 fileid(const char *name) { return (name[3]-'1')*2+(name[5]=='b'); }
+U8 disk_read(const char *name,U8 *data,U16 size)
+{
+    U8 id=fileid(name);
+    if(!exists[id]) return IO_MISSING;
+    memcpy(data,files[id],size); return IO_OK;
+}
+U8 disk_write(const char *name,const U8 *data,U16 size)
+{
+    U8 id=fileid(name);
+    exists[id]=1;
+    memcpy(files[id],data,fault ? size/2 : size);
+    return fault ? fault : IO_OK;
+}
+U8 disk_remove(const char *name)
+{
+    U8 id=fileid(name);
+    if(fault==IO_PROTECTED) return IO_PROTECTED;
+    exists[id]=0; memset(files[id],0,SAVE_SIZE); return IO_OK;
+}
+static U32 cycles(void)
+{
+    peripherals.counter.select=COUNTER_SELECT_CLOCKCYCLE_COUNTER;
+    peripherals.counter.latch=0;
+    return peripherals.counter.value32[0];
+}
+static void fresh(void)
+{
+    U8 i;
+    game_init(&g,1,42);
+    for(i=0;i<4;++i) order_default(&orders[i]);
+}
+static void test_rules(void)
+{
+    U16 req[4]={1,1,1,1},out[4];
+    U8 i;
+    fresh(); CHECK(valid_game(&g));
+    o=orders[0]; o.tax=255; o.ration=0; o.grain=32767; o.land=32767; o.loan=(-32767-1); o.build=255;
+    normalize_order(&g.world,0,&o,&n);
+    CHECK(n.tax==40 && n.ration==100 && n.build==NO_BUILD);
+    CHECK(trade_cost(n.grain,2)+trade_cost(n.land,20)<=g.world.player[0].cash);
+    CHECK(n.loan==0);
+    o.grain=(-32767-1); o.land=(-32767-1); normalize_order(&g.world,0,&o,&n);
+    CHECK(n.grain==-1000 && n.land==-250+50); /* per-order land cap = 200 */
+    CHECK(credit_limit(&g.world.player[0])==400);
+    for(i=0;i<=40;++i) {
+        o=orders[0]; o.tax=i;
+        normalize_order(&g.world,0,&o,&n); CHECK(n.tax==i);
+        preview(&g.world,0,&o,100,&p,&r); CHECK(r.tax==(U16)i*10);
+    }
+    orders[0].tax=18;
+    settle_year(&g,orders,reports); CHECK(reports[0].tax==180);
+    fresh();
+    o=orders[0]; preview(&g.world,0,&o,100,&p,&r);
+    CHECK(r.seed==30 && r.harvest==1200 && r.food==1000);
+    CHECK(r.tax==200 && r.cost==40);
+    CHECK(p.cash==1660 && p.grain==900 && p.people==1030);
+    CHECK(r.loss==270);
+    o.build=1; preview(&g.world,0,&o,100,&p,&r);
+    CHECK(p.building[1]==1 && r.harvest==1200 && r.cost==40);
+    g.world.player[0]=p; o.build=NO_BUILD;
+    preview(&g.world,0,&o,100,&p,&r); CHECK(r.harvest==1380);
+    fresh(); g.world.player[0].grain=0;
+    preview(&g.world,0,&orders[0],100,&p,&r);
+    CHECK(r.seed==0 && r.harvest==0 && r.food==0 && p.people<1000);
+    fresh(); g.world.player[0].cash=0; g.world.player[0].debt=400; o=orders[0]; o.tax=0;
+    preview(&g.world,0,&o,100,&p,&r); CHECK(p.arrears==80 && p.cash==0);
+    g.world.player[0]=p; o.build=0;
+    normalize_order(&g.world,0,&o,&n); CHECK(n.build==NO_BUILD);
+    g.world.player[0].cash=100; o.loan=-100;
+    preview(&g.world,0,&o,100,&p,&r); CHECK(p.debt==380);
+    fresh(); g.world.player[0].people=MIN_POP; g.world.player[0].grain=0; g.world.player[0].land=MIN_LAND;
+    preview(&g.world,0,&orders[0],70,&p,&r); CHECK(p.people==MIN_POP);
+    for(i=0;i<4;++i) { allocate(req,1,i,out); CHECK(out[i]==1); CHECK(out[(i+1)%4]==0); }
+    req[0]=10; req[1]=20; req[2]=30; req[3]=40;
+    allocate(req,50,0,out); CHECK(out[0]==5 && out[3]==20);
+    CHECK(trade_return(10,2)<trade_cost(10,2));
+    fresh();
+    for(i=0;i<4;++i) { g.world.player[i].cash=10000; orders[i].grain=1000; }
+    settle_year(&g,orders,reports);
+    for(i=0;i<4;++i) CHECK(reports[i].traded[0]==300);
+    CHECK(g.world.price[0]==3);
+    fresh(); orders[0].grain=-500; orders[1].grain=500;
+    settle_year(&g,orders,reports); CHECK(reports[0].traded[0]==-500 && reports[1].traded[0]==500);
+    fresh(); g.world.player[0].cash=0; orders[0].grain=-1000; orders[0].land=50;
+    settle_year(&g,orders,reports); CHECK(reports[0].traded[1]==0);
+    fresh(); copy=g;
+    for(i=0;i<4;++i) ai_order(&g.world,i,&orders[i]);
+    CHECK(!memcmp(&g,&copy,sizeof(g)));
+    settle_year(&g,orders,reports); settle_year(&copy,orders,again);
+    CHECK(!memcmp(&g,&copy,sizeof(g))); CHECK(!memcmp(reports,again,sizeof(reports)));
+    puts("Rules, allocation, delayed buildings, starvation, credit: PASS");
+}
+static void test_election(void)
+{
+    U8 i,j,k;
+    fresh(); g.world.year=6;
+    for(i=0;i<4;++i) for(j=0;j<5;++j) for(k=0;k<5;++k) g.world.player[i].history[j][k]=50;
+    elect(&g.world,&e); CHECK(e.winners==15 && e.runoff);
+    for(j=0;j<5;++j) for(k=0;k<5;++k) g.world.player[2].history[j][k]=80;
+    elect(&g.world,&e); CHECK(e.winners==4 && !e.runoff && e.votes[2]==5);
+    for(i=0;i<4;++i) for(j=0;j<5;++j) for(k=0;k<5;++k) g.world.player[i].history[j][k]=20;
+    for(j=0;j<5;++j) {
+        g.world.player[0].history[j][0]=90; g.world.player[0].history[j][1]=90;
+        g.world.player[1].history[j][2]=90; g.world.player[1].history[j][3]=90;
+        g.world.player[2].history[j][4]=95;
+    }
+    elect(&g.world,&e); CHECK(e.runoff && e.candidates==3 && e.winners==3);
+    g.world.player[0].history[0][0]=0; CHECK(rating(&g.world,0,0)==72);
+    puts("Election majority, runoff, abstention, shared rank, rolling rating: PASS");
+}
+static void test_saves(void)
+{
+    U32 gen;
+    U8 i;
+    fresh(); encode_save(&g,12,wire);
+    CHECK(decode_save(wire,&copy,&gen)==0 && gen==12 && !memcmp(&g,&copy,sizeof(g)));
+    wire[25]^=1; CHECK(decode_save(wire,&copy,&gen)==IO_CORRUPT);
+    encode_save(&g,12,wire); wire[4]=99; CHECK(decode_save(wire,&copy,&gen)==IO_VERSION);
+    CHECK(storage_save(0,&g)==0);
+    for(i=0;i<4;++i) ai_order(&g.world,i,&orders[i]);
+    settle_year(&g,orders,reports);
+    CHECK(storage_save(0,&g)==0); CHECK(storage_load(0,&copy)==0 && !memcmp(&g,&copy,sizeof(g)));
+    fault=IO_FULL; CHECK(storage_save(0,&g)==IO_FULL); fault=0;
+    CHECK(storage_load(0,&copy)==0 && !memcmp(&g,&copy,sizeof(g)));
+    fault=IO_PROTECTED; CHECK(storage_save(0,&g)==IO_PROTECTED); fault=0;
+    CHECK(storage_load(0,&copy)==0 && !memcmp(&g,&copy,sizeof(g)));
+    for(i=0;i<4;++i) ai_order(&g.world,i,&orders[i]);
+    settle_year(&g,orders,reports); settle_year(&copy,orders,again);
+    CHECK(!memcmp(&g,&copy,sizeof(g)));
+    CHECK(storage_save(1,&g)==0 && storage_save(2,&g)==0);
+    CHECK(storage_load(1,&copy)==0 && !memcmp(&g,&copy,sizeof(g)));
+    loaded=g; memset(files[2],0,SAVE_SIZE);
+    CHECK(storage_load(1,&g)==IO_CORRUPT && !memcmp(&g,&loaded,sizeof(g)));
+    puts("Save roundtrip, corruption/version, full/protected, continuation: PASS");
+}
+static void test_limits(void)
+{
+    U8 i,b,year;
+    U32 state=123456UL,gen;
+    fresh();
+    for(i=0;i<4;++i) {
+        g.world.player[i].people=POP_MAX; g.world.player[i].land=LAND_MAX;
+        g.world.player[i].grain=GRAIN_MAX; g.world.player[i].cash=MONEY_MAX;
+        g.world.player[i].debt=MONEY_MAX; g.world.player[i].arrears=MONEY_MAX;
+        g.world.player[i].happy=0;
+        for(b=0;b<4;++b) g.world.player[i].building[b]=3;
+    }
+    for(year=0;year<30;++year) {
+        for(i=0;i<4;++i) {
+            orders[i].tax=(U8)random_next(&state);
+            orders[i].ration=(U8)random_next(&state);
+            orders[i].build=(U8)random_next(&state);
+            orders[i].grain=(I16)random_next(&state);
+            orders[i].land=(I16)random_next(&state);
+            orders[i].loan=(I16)random_next(&state);
+        }
+        settle_year(&g,orders,reports); CHECK(valid_game(&g));
+        encode_save(&g,1,wire); CHECK(!decode_save(wire,&copy,&gen));
+        CHECK(!memcmp(&g,&copy,sizeof(g)));
+    }
+    copy=g; settle_year(&g,orders,reports); CHECK(!memcmp(&g,&copy,sizeof(g)));
+    g.world.year=0; encode_save(&g,1,wire);
+    CHECK(decode_save(wire,&copy,&gen)==IO_CORRUPT);
+    puts("Maximum values, malformed orders, saturation, final year guard: PASS");
+}
+static void simulate(U16 count,U8 baseline)
+{
+    U16 seed;
+    U8 i,j,t,mode,seat;
+    U32 start,elapsed;
+    for(seed=1;seed<=count;++seed) {
+        game_init(&g,0,seed*7919UL+baseline);
+        seat=seed%4;
+        for(i=0;i<4;++i) g.world.player[i].persona=(((i+seed%4)%4)+seed/4)%3;
+        for(t=0;t<30;++t) {
+            start=cycles();
+            for(i=0;i<4;++i) {
+                if(i==1) start=cycles(); /* Exclude the human slot's AI stand-in. */
+                ai_order(&g.world,i,&orders[i]);
+                if(baseline && i==seat) {
+                    mode=baseline-1;
+                    if(mode==0) orders[i].tax=40;
+                    if(mode==1) { orders[i].build=NO_BUILD; orders[i].land=0; }
+                    if(mode==2) { orders[i].build=t%4; orders[i].land=0; }
+                }
+            }
+            settle_year(&g,orders,reports);
+            elapsed=cycles()-start;
+            if(elapsed>worst_cycles) worst_cycles=elapsed;
+            CHECK(valid_game(&g));
+            for(i=0;i<4;++i) {
+                j=g.world.player[i].persona;
+                if(!baseline) {
+                    if(reports[i].coverage<100) ++hunger[j];
+                    if(g.world.player[i].arrears) ++defaults[j];
+                }
+            }
+        }
+        elect(&g.world,&e); CHECK(e.winners!=0);
+        if(!baseline) {
+            for(i=0;i<4;++i) {
+                j=g.world.player[i].persona; ++personan[j];
+                popsum[j]+=g.world.player[i].people; cashsum[j]+=g.world.player[i].cash;
+                scoresum[j]+=total_rating(&g.world,i);
+                if(e.winners&(1U<<i)) { ++wins[i]; ++persona_wins[j]; }
+            }
+        } else if(e.winners&(1U<<seat)) ++baseline_wins[baseline-1];
+        if(seed%50==0) printf("Campaigns mode %u: %u/%u complete\n",baseline,seed,count);
+    }
+}
+int main(int argc,char **argv)
+{
+    U8 i;
+    U16 count=argc>1 ? atoi(argv[1]) : 200;
+    test_rules(); test_election(); test_saves(); test_limits();
+    simulate(count,0);
+    for(i=1;i<=3;++i) simulate(40,i);
+    printf("Worst cycles (THREE AI + year): %lu = %lu ms at PAL clock\n",worst_cycles,worst_cycles/985);
+    for(i=0;i<4;++i) printf("Seat %u wins: %u\n",i,wins[i]);
+    for(i=0;i<3;++i) printf("Persona %u: wins %u/%u mean population %lu cash %lu rating %lu hungry years %u arrears years %u\n",i,persona_wins[i],personan[i],popsum[i]/personan[i],cashsum[i]/personan[i],scoresum[i]/personan[i],hunger[i],defaults[i]);
+    for(i=0;i<3;++i) printf("Baseline %u wins %u/40\n",i,baseline_wins[i]);
+    CHECK(worst_cycles<4500000UL);
+    CHECK(baseline_wins[0]<=16 && baseline_wins[1]<=16 && baseline_wins[2]<=20);
+    for(i=0;i<3;++i) CHECK(persona_wins[i]>0);
+    printf("PASS %u checks; %u full AI campaigns plus 120 baseline campaigns\n",checks,count);
+    return 0;
+}

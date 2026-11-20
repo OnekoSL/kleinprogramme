@@ -1,0 +1,12 @@
+# .NET build output
+bin/
+obj/
+*.user
+
+# Spielstände
+*.sav.json
+
+# lokale SDK-/Tool-Installationen
+dotnet-sdk/
+dotnet-install.*
+artifacts/

@@ -1,0 +1,8 @@
+{
+  "geschuetze": {
+    "name": "Geschütze",
+    "max_stufe": 3,
+    "kosten_pro_stufe": 1500,
+    "piraten_reduktion_pro_stufe": 0.333
+  }
+}

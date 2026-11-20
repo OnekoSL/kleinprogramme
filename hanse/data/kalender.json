@@ -1,0 +1,87 @@
+{
+  "Startjahr": 1400,
+  "Startmonat": 3,
+  "Jahreszeiten": [
+    {
+      "Name": "Frühling",
+      "Monate": [
+        3,
+        4,
+        5
+      ],
+      "Sturmfaktor": 1.0,
+      "Warenfaktoren": {
+        "tuch": 1.25,
+        "pelzmaentel": 1.25
+      },
+      "Preisfaktoren": {
+        "malz": 1.25,
+        "rohfisch": 1.25,
+        "fisch": 1.25,
+        "pelze": 1.25
+      }
+    },
+    {
+      "Name": "Sommer",
+      "Monate": [
+        6,
+        7,
+        8
+      ],
+      "Sturmfaktor": 0.6,
+      "Warenfaktoren": {
+        "eisen": 1.25,
+        "werkzeuge": 1.25,
+        "gewaender": 1.25,
+        "wachs": 1.25,
+        "kerzen": 1.25,
+        "pelze": 0.75,
+        "rohfisch": 0.85,
+        "fisch": 0.85
+      },
+      "Preisfaktoren": {
+        "bier": 1.25,
+        "tuch": 1.25
+      }
+    },
+    {
+      "Name": "Herbst",
+      "Monate": [
+        9,
+        10,
+        11
+      ],
+      "Sturmfaktor": 1.75,
+      "Warenfaktoren": {
+        "malz": 1.25,
+        "getreide": 1.25,
+        "bier": 1.25,
+        "mehl": 1.25
+      },
+      "Preisfaktoren": {
+        "gewaender": 1.25
+      }
+    },
+    {
+      "Name": "Winter",
+      "Monate": [
+        12,
+        1,
+        2
+      ],
+      "Sturmfaktor": 1.5,
+      "Warenfaktoren": {
+        "pelze": 1.25,
+        "rohfisch": 1.15,
+        "fisch": 1.15
+      },
+      "Preisfaktoren": {
+        "mehl": 1.25,
+        "eisen": 1.25,
+        "werkzeuge": 1.25,
+        "kerzen": 1.25,
+        "pelzmaentel": 1.25
+      }
+    }
+  ]
+}

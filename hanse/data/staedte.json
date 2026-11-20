@@ -1,0 +1,126 @@
+[
+  {
+    "id": "luebeck",
+    "name": "Lübeck",
+    "region": "heimat",
+    "distanz": 0,
+    "tauschware": null,
+    "ausbeute_pro_100_salz": 0,
+    "fahrtkosten": 0,
+    "kontor_baukosten": 0,
+    "ereignisrisiko": 0.0,
+    "heimatmarkt": true
+  },
+  {
+    "id": "hamburg",
+    "name": "Hamburg",
+    "region": "nordsee",
+    "distanz": 1,
+    "tauschware": "malz",
+    "ausbeute_pro_100_salz": 100,
+    "fahrtkosten": 100,
+    "kontor_baukosten": 2000,
+    "ereignisrisiko": 0.04,
+    "manufaktur": {
+      "name": "Brauerei",
+      "ware": "bier",
+      "ausbeute_pro_100_salz": 80
+    }
+  },
+  {
+    "id": "danzig",
+    "name": "Danzig",
+    "region": "ost",
+    "distanz": 2,
+    "tauschware": "getreide",
+    "ausbeute_pro_100_salz": 95,
+    "fahrtkosten": 200,
+    "kontor_baukosten": 3000,
+    "ereignisrisiko": 0.07,
+    "manufaktur": {
+      "name": "Mühle",
+      "ware": "mehl",
+      "ausbeute_pro_100_salz": 76
+    }
+  },
+  {
+    "id": "stockholm",
+    "name": "Stockholm",
+    "region": "schweden",
+    "distanz": 2,
+    "tauschware": "eisen",
+    "ausbeute_pro_100_salz": 90,
+    "fahrtkosten": 200,
+    "kontor_baukosten": 3000,
+    "ereignisrisiko": 0.08,
+    "manufaktur": {
+      "name": "Schmiede",
+      "ware": "werkzeuge",
+      "ausbeute_pro_100_salz": 72
+    }
+  },
+  {
+    "id": "bergen",
+    "name": "Bergen",
+    "region": "norwegen",
+    "distanz": 3,
+    "tauschware": "rohfisch",
+    "ausbeute_pro_100_salz": 85,
+    "fahrtkosten": 300,
+    "kontor_baukosten": 4500,
+    "ereignisrisiko": 0.11,
+    "manufaktur": {
+      "name": "Fischtrocknerei",
+      "ware": "fisch",
+      "ausbeute_pro_100_salz": 68
+    }
+  },
+  {
+    "id": "bruegge",
+    "name": "Brügge",
+    "region": "flandern",
+    "distanz": 3,
+    "tauschware": "tuch",
+    "ausbeute_pro_100_salz": 80,
+    "fahrtkosten": 300,
+    "kontor_baukosten": 4500,
+    "ereignisrisiko": 0.11,
+    "manufaktur": {
+      "name": "Schneiderwerkstatt",
+      "ware": "gewaender",
+      "ausbeute_pro_100_salz": 64
+    }
+  },
+  {
+    "id": "riga",
+    "name": "Riga",
+    "region": "livland",
+    "distanz": 4,
+    "tauschware": "wachs",
+    "ausbeute_pro_100_salz": 75,
+    "fahrtkosten": 400,
+    "kontor_baukosten": 6000,
+    "ereignisrisiko": 0.15,
+    "manufaktur": {
+      "name": "Kerzenzieherei",
+      "ware": "kerzen",
+      "ausbeute_pro_100_salz": 60
+    }
+  },
+  {
+    "id": "nowgorod",
+    "name": "Nowgorod",
+    "region": "russland",
+    "distanz": 5,
+    "tauschware": "pelze",
+    "ausbeute_pro_100_salz": 70,
+    "fahrtkosten": 500,
+    "kontor_baukosten": 8000,
+    "ereignisrisiko": 0.19,
+    "manufaktur": {
+      "name": "Kürschnerei",
+      "ware": "pelzmaentel",
+      "ausbeute_pro_100_salz": 56
+    }
+  }
+]

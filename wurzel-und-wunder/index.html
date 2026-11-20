@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#172c2b"><title>Wurzel & Wunder · Ein kleines Aufbauspiel</title>
+  <link rel="stylesheet" href="style.css"><script src="game.js" defer></script><script src="app.js" defer></script>
+</head>
+<body>
+  <header><a class="brand" href="index.html"><span class="brand-symbol">✧</span> WURZEL <i>&</i> WUNDER</a><div class="header-right"><span class="offline"><b></b> DEIN KLEINES REICH</span><button id="help" class="quiet">? <span>Spielhilfe</span></button></div></header>
+  <main>
+    <section class="intro"><div><p class="eyebrow">EIN DORF ZWISCHEN ZWEI KRÄFTEN</p><h1>Hier wächst ein wenig <em>Wunder.</em></h1><p class="subtitle">Baue ein Zuhause. Bewahre die Natur. Gib der Magie Raum.</p></div><div class="day"><span id="season">FRÜHLING</span><strong>Tag <span id="day">1</span></strong></div></section>
+    <section class="dashboard" aria-label="Ressourcen">
+      <div class="resource nature"><span class="resource-icon">❧</span><div><span>Natur</span><strong id="nature">55</strong></div><div class="mini-bar"><i id="nature-bar"></i></div><small id="nature-rate"></small></div>
+      <div class="balance"><div><span>DAS GLEICHGEWICHT</span><strong id="balance-label">In Harmonie</strong></div><div class="balance-track"><span>NATUR</span><div><i id="balance-dot"></i><b></b></div><span>MAGIE</span></div></div>
+      <div class="resource magic"><span class="resource-icon">✧</span><div><span>Magie</span><strong id="magic">55</strong></div><div class="mini-bar"><i id="magic-bar"></i></div><small id="magic-rate"></small></div>
+      <div class="wood"><span>▱</span><div><small>BAUMATERIAL</small><strong id="wood">100</strong></div></div>
+    </section>
+    <div class="workspace">
+      <section class="world-panel"><div class="world-top"><div><span class="live-dot"></span><strong>Das Tal von Immergrün</strong><small id="population">3 Bewohner</small></div><button id="pause" class="quiet">Ⅱ Pause</button></div>
+        <div class="canvas-wrap"><canvas id="world" width="1000" height="690" tabindex="0" aria-label="Dorfkarte. Mit Pfeiltasten ein Feld wählen, mit Enter bauen."></canvas><div class="map-caption"><span>✦</span> <span id="map-hint">Wähle ein Gebäude, dann ein freies Feld.</span></div><div id="tile-info" class="tile-info" hidden></div></div>
+        <div class="world-bottom"><span id="weather">☀ Ein sanfter Frühlingstag</span><button id="next-day">Nächster Tag <span>→</span></button></div>
+      </section>
+      <aside><section class="build-panel"><p class="eyebrow">DEIN DORF GESTALTEN</p><h2>Ein Anfang für etwas Großes.</h2><div id="buildings"></div><button id="restore" class="restore">☯ Kräfte ausgleichen <small>+12 zur schwächeren Kraft · ein Tag vergeht</small></button></section>
+        <section class="goal"><div class="goal-heading"><span>⚑</span><strong>Ein blühendes Zuhause</strong></div><p>8 Häuser. Beide Kräfte mindestens 30.<br>3 Tage lang höchstens 15 Unterschied.</p><div class="goal-meter"><i id="goal-bar"></i></div><div class="goal-details"><span id="house-goal">1 / 8 Häuser</span><span id="stable-goal">0 / 3 Tage</span></div></section>
+      </aside>
+    </div>
+    <div class="lower"><p id="message" role="status" aria-live="polite">Willkommen im Tal. Jedes große Dorf beginnt mit einem kleinen Zuhause.</p><button id="reset" class="quiet">Neues Dorf</button></div>
+  </main>
+  <footer><span>Mit Wurzeln im Boden und Sternen im Kopf.</span><span>LOKAL GESPEICHERT <b>✧</b></span></footer>
+  <dialog id="help-dialog"><button class="close" aria-label="Schließen">×</button><p class="eyebrow">WILLKOMMEN IN IMMERGRÜN</p><h2>Ein bisschen bauen.<br>Ein bisschen Balance.</h2><p>Wähle rechts ein Gebäude und klicke auf ein freies Feld im Tal. Baue Haine für Natur und Kristalltürme für Magie. Häuser bringen täglich Baumaterial, verbrauchen aber beide Kräfte.</p><p>Bei mehr als 25 Punkten Unterschied leidet die schwächere Kraft zusätzlich. Sinkt eine Kraft unter 15, liefern Häuser weniger Baumaterial. Mit „Kräfte ausgleichen“ kannst du dich jederzeit erholen.</p><p>Ein Tag vergeht alle 8 Sekunden. Du kannst pausieren und die Tage selbst weiterdrehen. Erreiche 8 Häuser und halte beide Kräfte 3 Tage bei mindestens 30 und höchstens 15 Unterschied.</p><p class="help-small">Tastatur: 1–4 Gebäude · Pfeile Feld wählen · Enter bauen · Leertaste Pause · Escape Auswahl aufheben. Fortschritt wird auf diesem PC in diesem Browser gespeichert.</p><button class="primary close">Ab ins Tal →</button></dialog>
+  <dialog id="win-dialog"><p class="eyebrow">DEIN TAL BLÜHT AUF</p><div class="win-icon">✧</div><h2>Wurzeln geschlagen.<br>Wunder geschaffen.</h2><p id="win-text"></p><button class="primary close">Weiterbauen →</button></dialog>
+</body></html>

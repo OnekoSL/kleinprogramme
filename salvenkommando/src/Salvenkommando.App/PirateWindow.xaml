@@ -1,0 +1,84 @@
+<Window x:Class="Salvenkommando.App.PirateWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Salvenkommando.App"
+    Title="Karibikgefecht · Salvenkommando" Width="1240" Height="800" MinWidth="1000" MinHeight="720" Background="#10272C" Foreground="#F4EEE0" FontFamily="Segoe UI" WindowStartupLocation="CenterOwner" UseLayoutRounding="True">
+  <Window.Resources>
+    <Style x:Key="Caption" TargetType="TextBlock"><Setter Property="Foreground" Value="#C5DAD3"/><Setter Property="FontSize" Value="12"/></Style>
+    <Style x:Key="SeaButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Padding" Value="9,6"/><Setter Property="Foreground" Value="#F8F0DE"/><Setter Property="Background" Value="#29474A"/><Setter Property="BorderBrush" Value="#486365"/></Style>
+    <Style x:Key="GoldButton" TargetType="Button" BasedOn="{StaticResource SeaButton}"><Setter Property="Padding" Value="12,9"/><Setter Property="Foreground" Value="#252617"/><Setter Property="Background" Value="#F8CE83"/><Setter Property="BorderBrush" Value="#F8CE83"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+  </Window.Resources>
+  <Grid>
+    <Grid x:Name="Surface" Margin="18,12,18,12">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Grid Margin="0,0,0,10">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Viewbox Width="42" Height="42" Margin="0,0,12,0"><Canvas Width="40" Height="40">
+            <Path Fill="#F6D59C" Data="M20,3 L20,24 L8,24 Z M23,9 Q30,15 32,22 L23,22 Z"/>
+            <Path Fill="#CF8666" Data="M4,26 L36,24 L29,32 L11,33 Z"/><Path Stroke="#81C8C0" StrokeThickness="2" Data="M3,36 Q8,33 13,36 Q17,38 21,35 Q26,33 30,35 Q34,37 38,34"/>
+          </Canvas></Viewbox>
+          <StackPanel><TextBlock Text="Karibikgefecht" FontFamily="Georgia" FontWeight="Bold" FontSize="28"/><TextBlock x:Name="RoundLabel" Style="{StaticResource Caption}" Text="Flottenaufstellung"/></StackPanel>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Style="{StaticResource SeaButton}" Content="Spielregeln" Click="Rules_Click" Margin="0,0,7,0"/>
+          <Button x:Name="Restart" Style="{StaticResource SeaButton}" Content="Neues Gefecht" Click="Restart_Click" Margin="0,0,7,0"/>
+          <Button Style="{StaticResource SeaButton}" Content="Zur Spielauswahl" Click="Back_Click"/>
+        </StackPanel>
+      </Grid>
+      <Grid Grid.Row="1">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="294"/></Grid.ColumnDefinitions>
+        <Border Background="#173B40" BorderBrush="#51716B" BorderThickness="1" CornerRadius="9" Padding="10">
+          <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <DockPanel><TextBlock DockPanel.Dock="Right" x:Name="ChartScale" FontSize="12" Foreground="#C5DAD3" VerticalAlignment="Center"/><TextBlock Text="Seekarte" FontFamily="Georgia" FontSize="19" FontWeight="Bold"/></DockPanel>
+            <local:PirateChart x:Name="Chart" Grid.Row="1" Margin="0,8,0,8" Focusable="True" AutomationProperties.Name="Seekarte. Pfeiltasten wählen ein Feld, Eingabe bestätigt."/>
+            <Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <TextBlock x:Name="BlueLabel" Foreground="#9BDCFF" FontWeight="SemiBold" FontSize="12"/>
+              <TextBlock Grid.Column="1" x:Name="RedLabel" Foreground="#FFB191" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Right"/>
+            </Grid>
+          </Grid>
+        </Border>
+        <Border Grid.Column="2" Background="#1D3538" BorderBrush="#456064" BorderThickness="1" CornerRadius="9" Padding="13">
+          <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <TextBlock x:Name="PanelTitle" FontSize="20" FontFamily="Georgia" FontWeight="Bold" Margin="0,0,0,9"/>
+            <StackPanel x:Name="SetupPane" Grid.Row="1">
+              <TextBlock Text="Gegner" Style="{StaticResource Caption}"/><ComboBox x:Name="OpponentBox" SelectedIndex="0" Margin="0,3,0,8" SelectionChanged="SetupChanged"><ComboBoxItem Content="Computer"/><ComboBoxItem Content="Zwei Personen am PC"/></ComboBox>
+              <TextBlock Text="Computerstufe" Style="{StaticResource Caption}"/><ComboBox x:Name="DifficultyBox" SelectedIndex="1" Margin="0,3,0,8"><ComboBoxItem Content="Einfach"/><ComboBoxItem Content="Taktisch"/><ComboBoxItem Content="Admiral"/></ComboBox>
+              <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <StackPanel><TextBlock Text="Schiffe · Blau" Style="{StaticResource Caption}"/><ComboBox x:Name="BlueCount" AutomationProperties.Name="Anzahl blaue Schiffe" Margin="0,3,0,0" SelectionChanged="SetupChanged"/></StackPanel>
+                <StackPanel Grid.Column="2"><TextBlock Text="Schiffe · Rot" Style="{StaticResource Caption}"/><ComboBox x:Name="RedCount" AutomationProperties.Name="Anzahl rote Schiffe" Margin="0,3,0,0" SelectionChanged="SetupChanged"/></StackPanel>
+              </Grid>
+              <TextBlock Margin="0,13,0,0" TextWrapping="Wrap" Style="{StaticResource Caption}" Text="Plane für jedes Schiff einen Befehl. Die Farbe der Flagge zeigt die Flotte, der spitze Bug die Fahrtrichtung."/>
+            </StackPanel>
+            <StackPanel Grid.Row="1" x:Name="PlanningPane" Visibility="Collapsed">
+              <StackPanel x:Name="FleetChoices"/>
+              <TextBlock x:Name="ShipTitle" FontSize="14" FontWeight="SemiBold" Margin="0,8,0,4"/>
+              <UniformGrid x:Name="OrderChoices" Columns="2"/>
+              <TextBlock x:Name="OrderHint" Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+            <StackPanel Grid.Row="1" x:Name="ReplayPane" Visibility="Collapsed">
+              <TextBlock x:Name="FrameTitle" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+              <TextBlock x:Name="FrameCount" Style="{StaticResource Caption}" Margin="0,3,0,9"/>
+              <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <Button x:Name="PrevFrame" Content="‹ Zurück" Style="{StaticResource SeaButton}" Click="PrevFrame_Click"/>
+                <Button x:Name="NextFrame" Grid.Column="2" Content="Weiter ›" Style="{StaticResource SeaButton}" Click="NextFrame_Click"/>
+              </Grid>
+              <TextBlock x:Name="ReplayHelp" TextWrapping="Wrap" Style="{StaticResource Caption}" Margin="0,12,0,0"/>
+            </StackPanel>
+            <Button x:Name="Primary" Grid.Row="2" Margin="0,9,0,0" Style="{StaticResource GoldButton}" Click="Primary_Click"/>
+          </Grid>
+        </Border>
+      </Grid>
+      <Border Grid.Row="2" Background="#1A3135" CornerRadius="8" Padding="12,8" Margin="0,9,0,0">
+        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center"><TextBlock x:Name="StatusLine" TextWrapping="Wrap" FontSize="13" FontWeight="SemiBold"/><TextBlock x:Name="JournalLine" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel>
+          <StackPanel x:Name="JournalNav" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="7,0,0,0"><Button x:Name="PrevEvent" Style="{StaticResource SeaButton}" Content="‹" ToolTip="Vorheriger Eintrag" Click="PrevEvent_Click"/><Button x:Name="NextEvent" Style="{StaticResource SeaButton}" Content="›" ToolTip="Nächster Eintrag" Click="NextEvent_Click" Margin="4,0,0,0"/></StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+    <Border x:Name="Handoff" Background="#10272C" Visibility="Collapsed">
+      <StackPanel Width="390" VerticalAlignment="Center" HorizontalAlignment="Center">
+        <TextBlock Text="Kommandoübergabe" FontSize="29" FontFamily="Georgia" FontWeight="Bold" HorizontalAlignment="Center"/>
+        <TextBlock x:Name="HandoffText" TextWrapping="Wrap" TextAlignment="Center" Margin="0,14"/>
+        <Button x:Name="AcceptHandoff" Content="Kommando übernehmen" Style="{StaticResource GoldButton}" Click="AcceptHandoff_Click"/>
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

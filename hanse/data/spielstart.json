@@ -1,0 +1,17 @@
+{
+  "runde": 1,
+  "spieler": {
+    "geld": 10000,
+    "rang": "kraemer",
+    "runden_im_minus": 0,
+    "kontore": ["luebeck"]
+  },
+  "schiffe": [
+    { "id": "s1", "ladung_max": 100, "status": "luebeck", "geschuetze": 0, "ladung": {}, "auftrag": null },
+    { "id": "s2", "ladung_max": 100, "status": "luebeck", "geschuetze": 0, "ladung": {}, "auftrag": null },
+    { "id": "s3", "ladung_max": 100, "status": "luebeck", "geschuetze": 0, "ladung": {}, "auftrag": null }
+  ],
+  "kontor_bestand": {
+    "luebeck": {}
+  }
+}

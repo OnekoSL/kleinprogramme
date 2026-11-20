@@ -1,0 +1,110 @@
+# Kaiser III (2026)
+
+In diesem eigenständig entwickelten Wirtschaftsspiel für den C64 regieren vier
+Fürsten 30 Jahre, handeln mit Getreide und Land und konkurrieren um die Stimmen
+von fünf Kurfürsten. Bis zu vier Menschen spielen an einer Tastatur. Die übrigen
+Fürsten übernimmt der Computer mit drei verschiedenen Strategien.
+
+## Starten
+
+1. Lade [GTK3VICE 3.10 für Windows](https://github.com/VICE-Team/svn-mirror/releases/download/3.10.0/GTK3VICE-3.10-win64.zip) herunter und entpacke es nach `tools/vice`, sodass `tools/vice/bin/x64sc.exe` vorhanden ist. Für eine vorhandene Installation kann `KAISER_VICE_DIR` auf ihren Hauptordner zeigen.
+2. Öffne [Kaiser III starten.cmd](Kaiser%20III%20starten.cmd). VICE startet einen PAL-C64 mit einer 1541. Die erste Ladephase läuft beschleunigt und danach gilt normale Geschwindigkeit.
+
+Die Startdatei kopiert [dist/KaiserIII.d64](dist/KaiserIII.d64) beim ersten Start nach `spielstand/KaiserIII.d64`. Weitere Starts verwenden diese Arbeitsdiskette mit den gespeicherten Partien.
+
+Auf einem C64 oder in einem anderen Emulator die Diskette in Laufwerk 8 einlegen und das Programm laden.
+
+```basic
+LOAD"*",8,1
+RUN
+```
+
+## Bedienung
+
+- **1 Neues Spiel:** Anzahl menschlicher Spieler eingeben, mit RETURN bestätigen.
+  RETURN ohne Eingabe übernimmt den angezeigten Wert. Die übrigen Plätze sind KI.
+- **2 Spiel laden:** Einen der drei Speicherplätze auswählen.
+- **3 So wird gespielt:** Die integrierte Kurzanleitung lesen.
+- **4 Computer beobachten:** Vier Computerfürsten regieren; Jahresberichte werden
+  mit RETURN weitergeschaltet.
+
+Am Jahresanfang zeigen **1–4** die Länder, **5** den Markt und **6** die
+Kurfürsten. **S** speichert, **L** lädt, **H** öffnet die Hilfe, **M** kehrt nach
+Rückfrage zum Hauptmenü zurück. **RETURN** beginnt die Planung.
+
+Menschliche Spieler übernehmen nacheinander die Tastatur. Während der Planung:
+
+| Taste | Entscheidung |
+|---|---|
+| 1 | Steuern zwischen 0 und 40 Prozent, in einzelnen Prozentpunkten |
+| 2 | Versorgung wechseln: 80, 100 oder 120 Prozent |
+| 3 | Getreidehandel: positive Zahl kaufen, negative verkaufen |
+| 4 | Landhandel: positive Zahl kaufen, negative verkaufen |
+| 5 | Ein Gebäude ausbauen oder mit 0 keinen Bau wählen |
+| 6 | Kredit aufnehmen (+) oder Schulden tilgen (-) |
+| 7 | Vorschau unter durchschnittlichen Bedingungen |
+| 8 / 9 / 0 | Markt / eigenes Land / Kurfürsten |
+| RETURN | Aufträge prüfen und nach Rückfrage abgeben |
+
+**Z** bricht Zahleneingaben und Untermenüs ab; Löschen korrigiert die letzte
+Ziffer. Ganze Steuersätze wie 18 Prozent werden unverändert übernommen.
+Zu große Handels- oder Kreditaufträge werden vor der Bestätigung angepasst und
+erneut angezeigt. Eine bereits abgegebene Jahresentscheidung kann nicht mehr
+geändert werden. Speichern ist nur am Jahresanfang möglich.
+
+## Die ersten Jahre
+
+Beginne mit 20 Prozent Steuern und normaler Versorgung. Sieh dir vor einem Bau
+die Vorräte und die Vorschau an. Eine Mühle verbessert die nächste Ernte;
+ein Speicher hilft gegen Verderb. Halte Geld für eine schlechte Ernte zurück.
+Das Land benötigt Arbeitskräfte und Saatgut, nicht nur eine große Fläche.
+
+Die Vorschau ist **keine Zusage**: Sie unterstellt eine durchschnittliche Ernte,
+vollständige Handelsausführung und kein Zufallsereignis. Die Außenmarktmenge ist
+begrenzt. Gebäudewirkungen beginnen erst im Folgejahr.
+
+Unzufriedenheit unter 40 senkt die landwirtschaftliche Produktivität. Dauerhaft
+hohe Steuern können deshalb sowohl Wachstum als auch Erträge zerstören.
+80 Prozent Versorgung verursachen auch dann Unterversorgung, wenn die geplante
+Ration vollständig verteilt wurde. Niemand scheidet vorzeitig aus; Schulden und
+Rückstände bleiben jedoch bestehen.
+
+## Gewinnen
+
+Nach dem 30. Jahresbericht folgt die Kaiserwahl. Die Kurfürsten vergleichen die
+letzten fünf Jahre: Finanzen, Versorgung, Zufriedenheit, Ausbau und Bevölkerung.
+Drei Stimmen reichen zum Sieg. Ohne Mehrheit folgt eine Stichwahl; bei
+Stimmengleichheit entscheidet der Gesamtwert, bei völliger Gleichwertigkeit
+wird die Kaiserwürde geteilt. Die Zwischentabelle und aktuelle Unterstützung
+sind jederzeit einsehbar.
+
+Adelstitel werden ab einem Jahresdurchschnitt von 45 / 60 / 75 Punkten verliehen:
+Graf, Fürst, Herzog. Sie bleiben erhalten, geben keine Boni und sperren niemanden
+von der abschließenden Wahl aus.
+
+## Spielstände und Updates
+
+Jeder Speicherplatz verwendet zwei kleine SEQ-Dateien. Das Spiel schreibt in die
+ältere Hälfte und liest sie zur Kontrolle zurück; die zuletzt gültige Hälfte
+bleibt erhalten. Bei einer beschädigten neuen Hälfte wird beim Laden die ältere
+gültige Fassung verwendet. Eine solche Rückkehr kann entsprechend ein älteres
+Spieljahr laden. Fehler bei Schreibschutz, voller Diskette oder falscher
+Dateiversion werden angezeigt.
+
+Zum Sichern VICE schließen und die Arbeitsdiskette kopieren. Nicht zwei
+Emulatoren gleichzeitig auf dieselbe Arbeitsdiskette schreiben lassen.
+Ein Neubau ersetzt nur `dist/KaiserIII.d64`, nicht die Arbeitskopie. Für eine neue
+Programmversion die bisherige Arbeitsdiskette zuerst sichern und umbenennen;
+beim nächsten Start entsteht eine frische Arbeitskopie. Alte Spielstände bleiben
+auf der gesicherten Diskette.
+
+## Entwicklung und Nachweise
+
+- [Vollständiges Regelwerk und Zahlen](docs/REGELN.md)
+- [Build, Architektur und Tests](docs/ENTWICKLUNG.md)
+- [Abnahme und bekannte Grenzen](docs/ABNAHME.md)
+- [Quelltext](src/)
+
+Die angestrebten 45–60 Minuten sind noch durch menschliche Spieltests zu
+bestätigen. Automatisierte Partien prüfen Funktionsfähigkeit und erste Balance,
+ersetzen aber keinen solchen Spieltest. Echte C64-Hardware wurde nicht geprüft.

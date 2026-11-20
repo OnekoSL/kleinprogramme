@@ -1,0 +1,10 @@
+{
+  "toolchain": "cc65",
+  "version": "V2.19 - Git a6530f4",
+  "downloaded": "2026-10-14",
+  "source": "https://sourceforge.net/projects/cc65/files/cc65-snapshot-win32.zip/download",
+  "archive": "cc65-snapshot-win32.zip",
+  "sha256": "607d7818ab63f1814a1b822eaf44045dab8265ee37be9ed1e9144b619ca4ec2e",
+  "license": "cc65-LICENSE.txt",
+  "notes": "The source is a moving snapshot URL. The SHA-256 identifies the archive originally used to build Kaiser III."
+}

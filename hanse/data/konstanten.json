@@ -1,0 +1,10 @@
+{
+  "waehrung": "Mark",
+  "salz_kaufpreis": 10,
+  "minus_toleranz": 2,
+  "ereignis": {
+    "anteil_sturm": 0.6,
+    "verlust_sturm": 0.30,
+    "verlust_piraten": 0.60
+  }
+}

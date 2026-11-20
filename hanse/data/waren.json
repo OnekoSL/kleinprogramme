@@ -1,0 +1,114 @@
+[
+  {
+    "id": "malz",
+    "name": "Malz",
+    "vk_luebeck_basis": 13,
+    "verderblich": true,
+    "frische_monate": 3,
+    "verderb_anteil": 0.1
+  },
+  {
+    "id": "getreide",
+    "name": "Getreide",
+    "vk_luebeck_basis": 18,
+    "verderblich": true,
+    "frische_monate": 3,
+    "verderb_anteil": 0.1
+  },
+  {
+    "id": "eisen",
+    "name": "Eisen",
+    "vk_luebeck_basis": 20,
+    "verderblich": false,
+    "frische_monate": 0,
+    "verderb_anteil": 0
+  },
+  {
+    "id": "rohfisch",
+    "name": "Fisch",
+    "vk_luebeck_basis": 24,
+    "verderblich": true,
+    "frische_monate": 1,
+    "verderb_anteil": 0.25
+  },
+  {
+    "id": "tuch",
+    "name": "Tuch",
+    "vk_luebeck_basis": 30,
+    "verderblich": false,
+    "frische_monate": 0,
+    "verderb_anteil": 0
+  },
+  {
+    "id": "wachs",
+    "name": "Wachs",
+    "vk_luebeck_basis": 40,
+    "verderblich": false,
+    "frische_monate": 0,
+    "verderb_anteil": 0
+  },
+  {
+    "id": "pelze",
+    "name": "Felle",
+    "vk_luebeck_basis": 58,
+    "verderblich": true,
+    "frische_monate": 3,
+    "verderb_anteil": 0.1
+  },
+  {
+    "id": "bier",
+    "name": "Bier",
+    "vk_luebeck_basis": 20,
+    "verderblich": false,
+    "frische_monate": 0,
+    "verderb_anteil": 0
+  },
+  {
+    "id": "mehl",
+    "name": "Mehl",
+    "vk_luebeck_basis": 28,
+    "verderblich": true,
+    "frische_monate": 3,
+    "verderb_anteil": 0.1
+  },
+  {
+    "id": "werkzeuge",
+    "name": "Werkzeuge",
+    "vk_luebeck_basis": 32,
+    "verderblich": false,
+    "frische_monate": 0,
+    "verderb_anteil": 0
+  },
+  {
+    "id": "fisch",
+    "name": "Stockfisch",
+    "vk_luebeck_basis": 36,
+    "verderblich": false,
+    "frische_monate": 0,
+    "verderb_anteil": 0
+  },
+  {
+    "id": "gewaender",
+    "name": "Gewänder",
+    "vk_luebeck_basis": 48,
+    "verderblich": false,
+    "frische_monate": 0,
+    "verderb_anteil": 0
+  },
+  {
+    "id": "kerzen",
+    "name": "Kerzen",
+    "vk_luebeck_basis": 64,
+    "verderblich": false,
+    "frische_monate": 0,
+    "verderb_anteil": 0
+  },
+  {
+    "id": "pelzmaentel",
+    "name": "Pelzmäntel",
+    "vk_luebeck_basis": 92,
+    "verderblich": false,
+    "frische_monate": 0,
+    "verderb_anteil": 0
+  }
+]

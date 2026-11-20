@@ -1,0 +1,33 @@
+# Lokale Entwicklungsumgebungen und Betriebssystemdateien
+.claude/
+.codex/
+.idea/
+.vs/
+.vscode/
+*.user
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Erzeugte Builds, Abhängigkeiten und Laufzeiten
+bin/
+obj/
+node_modules/
+__pycache__/
+*.pyc
+*.exe
+*.dll
+*.pdb
+artifacts/
+runtime/
+.local/
+native-test-output.txt
+reaktor-validation-output.txt
+
+# Lokale Konfiguration und Spielstände
+.env
+.env.*
+!.env.example
+*.sav
+*.sav.json
+*.sav.json.bak
