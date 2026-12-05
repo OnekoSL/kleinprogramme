@@ -9,10 +9,10 @@ typedef int16_t I16;
 typedef int32_t I32;
 #define PLAYERS 4
 #define ELECTORS 5
-#define BUILDINGS 4
+#define BUILDINGS 7
 #define YEARS 60
 #define ELECTION_INTERVAL 30
-#define NO_BUILD 4
+#define NO_BUILD BUILDINGS
 #define NONE 255
 #define MONEY_MAX 60000U
 #define DEBT_MAX 100000000UL
@@ -24,7 +24,7 @@ typedef int32_t I32;
 #define TRADE_GRAIN_MAX 4000
 #define TRADE_LAND_MAX 200
 #define LOAN_MAX 4000
-#define SAVE_VERSION 4
+#define SAVE_VERSION 5
 
 typedef struct {
     U16 people, land, grain, cash;
@@ -52,7 +52,7 @@ typedef struct {
     U8 tax, ration, build;
     I16 grain, land, loan;
     I16 deposit;
-    U8 sell; /* 0: none; 1..4: sell top level of building 0..3. */
+    U8 sell; /* 0: none; 1..BUILDINGS: sell top level of building sell-1. */
 } Order;
 typedef struct {
     U16 tax, income;
@@ -70,6 +70,8 @@ typedef struct {
     U32 forced_income, repaid;
     U8 sold, forced_buildings[BUILDINGS];
     I16 loan, deposit;
+    U16 normal_need, village_food, village_people;
+    U8 church_happy, palace_points;
 } Report;
 
 extern const U16 building_base[BUILDINGS];
@@ -89,6 +91,7 @@ U16 build_cost(const Player *p, U8 b);
 U16 sale_value(const Player *p, U8 b);
 U16 occupied_land(const Player *p);
 U16 farmland(const Player *p);
+U16 normal_need(const Player *p);
 U8 emperor_mask(const World *w);
 U16 upkeep(const Player *p);
 U16 trade_cost(U16 quantity, U16 price);

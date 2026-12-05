@@ -52,6 +52,7 @@ static void dump_order(const Order *order)
 
 static void dump_report(const Report *report)
 {
+    U8 b;
     word(report->tax); word(report->income); dword(report->cost); word(report->harvest);
     word(report->food); word(report->need); word(report->seed); word(report->loss);
     word((U16)report->traded[0]); word((U16)report->traded[1]); word((U16)report->population);
@@ -62,9 +63,11 @@ static void dump_report(const Report *report)
     word((U16)report->imperial_cash); word((U16)report->imperial_grain); word((U16)report->imperial_people); word((U16)report->imperial_happy);
     dword(report->credit_interest); word(report->savings_interest); word(report->sold); word(report->sale_income);
     word(report->forced_savings);
-    word(report->forced_buildings[0]); word(report->forced_buildings[1]); word(report->forced_buildings[2]); word(report->forced_buildings[3]);
+    for(b=0;b<BUILDINGS;++b) word(report->forced_buildings[b]);
     word(report->forced_grain); word(report->forced_land); dword(report->forced_income); dword(report->repaid);
     word((U16)report->loan); word((U16)report->deposit);
+    word(report->normal_need); word(report->village_food); word(report->village_people);
+    word(report->church_happy); word(report->palace_points);
     puts("");
 }
 
@@ -80,12 +83,12 @@ static void campaign(U8 humans, U32 seed)
             if (i < humans) {
                 input.tax = (year * 13 + i * 7) % 52;
                 input.ration = 80 + ((year + i) % 3) * 20;
-                input.build = (year + i) % 5;
+                input.build = (year + i) % (BUILDINGS+1);
                 input.grain = year % 2 ? (I16)(year * 37) : -(I16)(year * 13);
                 input.land = year % 3 ? (I16)(15 + i) : -40;
                 input.loan = year % 4 ? -160 : 950;
                 input.deposit = year % 3 ? 250 : -400;
-                input.sell = year % 7 ? 0 : (year + i) % 4 + 1;
+                input.sell = year % 7 ? 0 : (year + i) % BUILDINGS + 1;
                 normalize_order(&game.world, i, &input, &orders[i]);
             } else {
                 ai_order(&game.world, i, &orders[i]);

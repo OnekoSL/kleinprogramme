@@ -1,8 +1,58 @@
 # Abnahme – Kaiser III
 
-## Finanzregeln und C64-Build v4 vom 5. Dezember 2026
+## Sieben Gebäude – Version 5 vom 5. Dezember 2026
 
-Der aktuelle Stand vereinigt Kredit und Rückstände, ergänzt Geldanlagen mit
+Version 5 ergänzt Dorf, Palast und Kirche mit jeweils drei Stufen. Die C64-UI
+zeigt alle sieben Gebäude auf zwei Menüseiten, in der Länderübersicht und bei
+Verkäufen. Vorschau und Jahresbericht nennen normalen Kornbedarf sowie
+tatsächliche Dorf-, Kirchen- und Palastbeiträge. Neubauten wirken ab dem
+Folgejahr, freiwillige Verkäufe sofort. Spielstände haben nun 257 Bytes;
+ältere Versionen bleiben lesbar und erhalten die drei neuen Gebäude auf Stufe null.
+
+- Native C-Referenz und sim65 bestehen jeweils **20.015 Prüfungen**, darunter
+  200 KI- und 120 Vergleichspartien mit jeweils 60 Jahren.
+- Höchster sim65-Messwert für drei KI-Entscheidungen und eine Jahresauswertung:
+  **4.346.192 CPU-Zyklen**, rechnerisch etwa **4,41 Sekunden PAL**. Die bisherige
+  Grenze von 4,5 Millionen Zyklen bleibt unverändert. Die KI prüft höchstens
+  drei ausgewählte Baukandidaten zusätzlich zu Geldreserve und möglichem Landkauf.
+- Die beiden Referenzpartien stimmen zwischen nativem C, WASM und 6502 überein;
+  SHA-256 der Ausgabe mit LF-Zeilenenden:
+  `89dfe0640385bfda1f9020ace4815d977297df2d31211d16ad5cbd4c39069443`.
+- Der finale C64-Build mit cc65 V2.19, Git `0264732`, und `-Ors` umfasst
+  **45.154 Bytes PRG**, 174.848 Bytes D64, 178 Programmblöcke und 486 freie
+  Diskettenblöcke. Statisches Speicherende ist **`$BF83`**, der Abstand zu
+  `$D000` beträgt **4.221 Bytes**. Oberhalb des vorgeschriebenen 4-KB-Abstands
+  verbleiben damit nur **125 Bytes** zusätzliche Reserve.
+- Zwei Builds sind bytegleich; die aus dem D64 extrahierte PRG stimmt mit der
+  separat gelieferten Datei überein. Aktuelle Hashes stehen in
+  [dist/SHA256SUMS](../dist/SHA256SUMS).
+- Die vollständige VICE-Partie besteht mit beiden Wahlen, gespeicherter
+  Erstwahl samt identischem Ergebnis nach dem Laden, Dynastiesumme, vier
+  menschlichen Spielern und einer zusätzlichen Beobachterpartie bis Jahr 31.
+  Alle drei Slots, 257-Byte-CRC-Dateien, Finanzaktionen, Schreibschutz und volle
+  Diskette einschließlich weiterhin lesbarer letzter Sicherung sind geprüft.
+- Die Jahresauswertung bei normalem PAL-Tempo benötigt **4,156 Sekunden**
+  einschließlich Monitor und Anzeige. Weitere UI-Regressionsjahre laufen mit
+  `Speed=1000`. Die abschließende Beschriftungskürzung ist zusätzlich am
+  finalen Programm geprüft; Regeln und KI entsprechen dem vollständigen Lauf.
+- Der gezielte VICE-Gebäudetest ist bestanden: sieben Auswahltasten, Seitenwechsel,
+  Bau aller drei Erweiterungen, verzögerte Wirkung, tatsächliche Jahresbeiträge,
+  Speichern/Laden und Verkauf zu 60 Prozent mit sofortigem Wirkungsverlust.
+- Echte ältere Oberflächen erzeugen v1-, v3- und v4-Spielstände mit 210, 237
+  beziehungsweise 245 Bytes. Nach Austausch allein des Programms bleiben
+  Besitz, Historie, Wahlstand und RNG erhalten. Die drei neuen Gebäude starten
+  bei null; v4-Anlagen und Kredite bleiben erhalten. Alle drei Fälle bestehen
+  einschließlich Speichern mit 257 Bytes und erneutem Laden.
+
+Nachweise: `build/tests.txt`, `build/parity-6502.txt`, `build/vice/v5-ui-tests.txt`,
+`build/vice/v5-buildings-ui.txt`, `build/vice/v5-final-buildings-ui.txt` und
+`build/vice/v5-legacy-ui.txt`.
+Echte C64-Hardware wurde nicht geprüft. Die folgenden Messwerte gehören
+ausdrücklich zu früheren Versionen.
+
+## Historische Finanzregeln und C64-Build v4 vom 5. Dezember 2026
+
+Die Finanzregeln dieser Fassung vereinigen Kredit und Rückstände, ergänzen Geldanlagen mit
 5 Prozent Zinsen, behält 10 Prozent Kreditzins bei und erlaubt den Verkauf
 der obersten Gebäudestufe zu 60 Prozent ihres Baupreises. Kreditüberschreitungen
 werden aus Kasse, Anlage, Gebäuden, Korn und freiem Land getilgt; unbefriedigte
@@ -21,8 +71,8 @@ Restschulden bleiben bestehen. Die 60-Jahre-Kampagne mit beiden Wahlen bleibt er
 - Statisches Speicherende `$B71A`, **6.374 Bytes** Abstand zur Stackobergrenze
   `$D000`; der geforderte 4-KB-Abstand bleibt erhalten.
 - Zwei aufeinanderfolgende Builds sind bytegleich. Die PRG-Datei aus dem D64
-  entspricht bytegenau der separat gelieferten PRG. Aktuelle Prüfsummen stehen
-  in [dist/SHA256SUMS](../dist/SHA256SUMS).
+  entspricht bytegenau der separat gelieferten PRG. Die Prüfsummen der jeweils
+  aktuellen Ausgabe stehen in [dist/SHA256SUMS](../dist/SHA256SUMS).
 - Die beiden 6502-Referenzpartien stimmen vollständig mit WASM/native überein:
   1.084 Zeilen, 164.680 Bytes mit LF-Zeilenenden, SHA-256
   `11e9e2c76c4544e524ad17abd4cfdb521f17cf9ad29f2193f631b82a53ddd8c5`.
@@ -63,7 +113,7 @@ und variable Märkte. **Elf Engine-Tests und 19.979 native C-Prüfungen** bestan
 einschließlich 200 KI- und 120 Vergleichspartien mit jeweils 60 Jahren. Zwei
 vollständige Partien stimmen zwischen WebAssembly und einer unabhängig
 kompilierten nativen C-Referenz überein. Details stehen in
-[Entwicklung und Tests](ENTWICKLUNG.md#regelversion-4-im-browser-prüfen).
+[Entwicklung und Tests](ENTWICKLUNG.md#regelversion-5-im-browser-prüfen).
 
 ## Historischer C64-Build v3 vom 5. Dezember 2026
 
@@ -91,7 +141,7 @@ bytegenau mit dem Build überein.
   Titelverteidigung beziehungsweise der Wechsel des Kaiserhauses.
 
 Diese v3-Artefakte gehören zum Git-Stand `c93474af`; die heute unter `dist/`
-gelieferten Dateien sind Version 4.
+gelieferten Dateien sind Version 5.
 
 Die tatsächliche C64-Oberfläche wurde anschließend in GTK3VICE 3.10 mit
 1541-Laufwerksemulation geprüft:

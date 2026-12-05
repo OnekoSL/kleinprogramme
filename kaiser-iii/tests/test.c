@@ -207,6 +207,49 @@ static void test_finance(void)
     CHECK(p.debt==44000004UL && r.credit_interest==4000000UL && r.cost==4000004UL);
     puts("Bank interest, credit, voluntary sales, liquidation, high legacy debt: PASS");
 }
+static void test_new_buildings(void)
+{
+    U8 b;
+    fresh(); o=orders[0];
+    g.world.player[0].building[4]=2;
+    preview(&g.world,0,&o,100,&p,&r);
+    CHECK(r.normal_need==900 && r.need==900 && r.food==900 && r.coverage==100);
+    CHECK(r.village_food==100 && r.village_people==20 && p.people==1050);
+    CHECK(r.harvest==1000 && r.cost==64);
+    o.ration=80; preview(&g.world,0,&o,100,&p,&r);
+    CHECK(r.need==720 && r.coverage==80 && r.village_people==0 && p.people==949);
+    o.ration=100; g.world.player[0].happy=10;
+    preview(&g.world,0,&o,100,&p,&r); CHECK(r.village_people==0 && p.people<1000);
+    g.world.player[0].happy=60; g.world.player[0].land=202;
+    preview(&g.world,0,&o,100,&p,&r); CHECK(p.people==1010 && r.village_people==0);
+    g.world.player[0].land=208;
+    preview(&g.world,0,&o,100,&p,&r); CHECK(p.people==1040 && r.village_people==10);
+    g.world.player[0].land=300; g.world.player[0].people=1001;
+    preview(&g.world,0,&o,100,&p,&r);
+    CHECK(r.normal_need==900 && r.village_food==101 && r.coverage==100);
+    fresh(); o=orders[0]; o.build=4;
+    preview(&g.world,0,&o,100,&p,&r);
+    CHECK(r.built==4 && r.normal_need==1000 && r.village_food==0 && r.village_people==0 && r.cost==40);
+    g.world.player[0].building[4]=1; o.build=NO_BUILD; o.sell=5;
+    preview(&g.world,0,&o,100,&p,&r);
+    CHECK(r.sold==4 && r.sale_income==180 && r.normal_need==1000 && r.village_people==0);
+    fresh(); o=orders[0]; g.world.player[0].building[6]=3;
+    preview(&g.world,0,&o,100,&p,&r); CHECK(r.church_happy==3 && p.happy==64 && r.cost==85);
+    g.world.player[0].happy=98;
+    preview(&g.world,0,&o,100,&p,&r); CHECK(r.church_happy==1 && p.happy==100);
+    fresh(); o=orders[0]; g.world.player[0].building[5]=2;
+    preview(&g.world,0,&o,100,&p,&r); CHECK(r.palace_points==10 && r.cost==120);
+    settle_year(&g,orders,reports); CHECK(g.world.player[0].history[0][4]==50 && reports[0].palace_points==10);
+    fresh(); o=orders[0]; g.world.player[0].building[5]=3;
+    g.world.player[0].people=4000; g.world.player[0].land=1000; g.world.player[0].grain=10000;
+    preview(&g.world,0,&o,100,&p,&r); CHECK(r.palace_points==0);
+    fresh(); g.world.player[0].land=500; g.world.player[0].cash=10000;
+    for(b=0;b<BUILDINGS;++b) g.world.player[0].building[b]=3;
+    CHECK(occupied_land(&g.world.player[0])==375);
+    settle_year(&g,orders,reports); CHECK(g.world.player[0].history[0][3]==100);
+    g.world.player[0].building[6]=4; CHECK(!valid_game(&g));
+    puts("Village food/births, capacity, delayed effects, sales, church, palace, capped ratings: PASS");
+}
 static void test_saves(void)
 {
     U32 gen;
@@ -214,7 +257,19 @@ static void test_saves(void)
     U8 i;
     fresh(); encode_save(&g,12,wire);
     CHECK(decode_save(wire,&copy,&gen)==0 && gen==12 && !memcmp(&g,&copy,sizeof(g)));
-    CHECK(wire[4]==4);
+    CHECK(wire[4]==5);
+    /* V4 has the same finances, but only four building bytes per player. */
+    for(i=0;i<4;++i) {
+        memmove(wire+28+i*47,wire+28+i*50,20);
+        memmove(wire+28+i*47+20,wire+28+i*50+23,27);
+    }
+    memmove(wire+216,wire+228,27);
+    wire[4]=4; wire[5]=FINANCE_SAVE_SIZE; wire[6]=0;
+    crc=checksum(wire,FINANCE_SAVE_SIZE-2);
+    wire[FINANCE_SAVE_SIZE-2]=(U8)crc; wire[FINANCE_SAVE_SIZE-1]=(U8)(crc>>8);
+    CHECK(decode_save(wire,&copy,&gen)==0 && !memcmp(&g,&copy,sizeof(g)));
+    CHECK(disk_write("k3-3-a",wire,FINANCE_SAVE_SIZE)==0);
+    CHECK(storage_load(2,&copy)==0 && !memcmp(&g,&copy,sizeof(g)));
     /* Convert actual player records to the old 45-byte layout. */
     for(i=0;i<4;++i) {
         memmove(wire+28+i*45,wire+28+i*47,8);
@@ -258,7 +313,7 @@ static void test_limits(void)
         g.world.player[i].grain=GRAIN_MAX; g.world.player[i].cash=MONEY_MAX;
         g.world.player[i].debt=120000UL; g.world.player[i].savings=MONEY_MAX;
         g.world.player[i].happy=0;
-        for(b=0;b<4;++b) g.world.player[i].building[b]=3;
+        for(b=0;b<BUILDINGS;++b) g.world.player[i].building[b]=3;
     }
     for(year=0;year<YEARS;++year) {
         for(i=0;i<4;++i) {
@@ -329,7 +384,7 @@ int main(int argc,char **argv)
 {
     U8 i;
     U16 count=argc>1 ? atoi(argv[1]) : 200;
-    test_rules(); test_land_and_market(); test_election(); test_finance(); test_saves(); test_limits();
+    test_rules(); test_land_and_market(); test_election(); test_finance(); test_new_buildings(); test_saves(); test_limits();
     simulate(count,0);
     for(i=1;i<=3;++i) simulate(40,i);
 #ifdef __CC65__

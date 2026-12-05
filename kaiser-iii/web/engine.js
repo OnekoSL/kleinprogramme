@@ -5,10 +5,10 @@
   const wasm = commonJS ? require('./engine-data.js') : globalThis.KAISER_CORE_WASM;
   const YEARS = 60;
   const PLAYERS = 4;
-  const SAVE_SIZE = 245;
-  const PLAYER_WIDTH = 22;
-  const PACKED_WIDTH = 64;
-  const BUILDING_LAND = Object.freeze([10, 20, 15, 10]);
+  const SAVE_SIZE = 257;
+  const PLAYER_WIDTH = 25;
+  const PACKED_WIDTH = 80;
+  const BUILDING_LAND = Object.freeze([10, 20, 15, 10, 25, 30, 15]);
   let compiled;
 
   function decodeBase64(text) {
@@ -50,12 +50,12 @@
     }
 
     function readPlayer() {
-      const building = range(8, 4);
+      const building = range(8, 7);
       const buildingLand = building.reduce((sum, level, index) => sum + level * BUILDING_LAND[index], 0);
       return {
         people: read(0), land: read(1), grain: read(2), cash: read(3), debt: read(4), savings: read(5),
-        happy: read(6), title: read(7), building, buildingLand, farmland: Math.max(0, read(1) - buildingLand), human: read(12), persona: read(13),
-        ratings: range(14, 5), totalRating: read(19), creditLimit: read(20), upkeep: read(21)
+        happy: read(6), title: read(7), building, buildingLand, farmland: Math.max(0, read(1) - buildingLand), human: read(15), persona: read(16),
+        ratings: range(17, 5), totalRating: read(22), creditLimit: read(23), upkeep: read(24)
       };
     }
 
@@ -69,8 +69,9 @@
         eventCash: item(19), eventGrain: item(20), eventPeople: item(21), eventHappy: item(22),
         imperialCash: item(23), imperialGrain: item(24), imperialPeople: item(25), imperialHappy: item(26),
         creditInterest: item(27), savingsInterest: item(28), sold: item(29), saleIncome: item(30),
-        forcedSavings: item(31), forcedBuildings: range(start + 32, 4), forcedGrain: item(36), forcedLand: item(37),
-        forcedIncome: item(38), repaid: item(39), loan: item(40), deposit: item(41)
+        forcedSavings: item(31), forcedBuildings: range(start + 32, 7), forcedGrain: item(39), forcedLand: item(40),
+        forcedIncome: item(41), repaid: item(42), loan: item(43), deposit: item(44),
+        normalNeed: item(45), villageFood: item(46), villagePeople: item(47), churchHappy: item(48), palacePoints: item(49)
       };
     }
 
@@ -151,14 +152,14 @@
       let decoded;
       try { decoded = decodeBase64(text); }
       catch { return false; }
-      if (({1:210, 2:210, 3:237, 4:SAVE_SIZE})[decoded[4]] !== decoded.length || (decoded[5] | (decoded[6] << 8)) !== decoded.length) return false;
+      if (({1:210, 2:210, 3:237, 4:245, 5:SAVE_SIZE})[decoded[4]] !== decoded.length || (decoded[5] | (decoded[6] << 8)) !== decoded.length) return false;
       saveBytes.fill(0);
       saveBytes.set(decoded);
       return bindings.load() === 0;
     }
 
     function buildCost(index, building) {
-      return bindings.build_cost(who(index), checkedIndex(building, 5));
+      return bindings.build_cost(who(index), checkedIndex(building, 8));
     }
 
     function buildingLandCost(index, building) {
@@ -166,7 +167,7 @@
       return cost ? BUILDING_LAND[building] : 0;
     }
     function saleValue(index, building) {
-      return bindings.sale_value(who(index), checkedIndex(building, 5));
+      return bindings.sale_value(who(index), checkedIndex(building, 8));
     }
 
     newGame(1);

@@ -1,4 +1,4 @@
-# Regeln und Rechenmodell, Version 4
+# Regeln und Rechenmodell, Version 5
 
 Alle Regeln gelten gleichermaßen für Menschen und Computer. Die Konstanten und
 Formeln stehen zentral im [Regelkern](../src/rules.c) und in [game.h](../src/game.h).
@@ -69,7 +69,8 @@ gültige Kreditlimit geprüft. Eine Überschreitung wird automatisch abgetragen:
 
 1. Verfügbare Kasse, danach Geldanlage jeweils nur bis zur nötigen Tilgung.
 2. Gebäudestufen: zuerst die oberste Stufe mit dem höchsten Rückkaufwert.
-   Bei Gleichstand: Kornspeicher, Mühle, Markthalle, Hospital. Jede Stufe bringt
+   Bei Gleichstand: Kornspeicher, Mühle, Markthalle, Hospital, Dorf, Palast,
+   Kirche. Jede Stufe bringt
    60 Prozent ihres Baupreises; ein Überschuss bleibt in der Kasse.
 3. Verbleibendes Korn, danach freies Land bis zum Mindestbestand von 50.
    Diese Verkäufe verwenden den zu Jahresbeginn angezeigten Preis minus
@@ -144,10 +145,17 @@ gleichwahrscheinlichen Ereignissen:
 Geld- und Kornobergrenzen bleiben wirksam. Der Bericht weist tatsächliche
 Gutschriften aus; Kosten bleiben auch dann Kosten, wenn sie den Kredit erhöhen. Neue Gebäude schützen erst im Folgejahr.
 
-Der normale Nahrungsbedarf beträgt ein Korn je Einwohner. Die gewählte Ration
-verlangt 80, 100 oder 120 Prozent davon; ausgegeben wird höchstens der vorhandene
-Bestand. Die Versorgung wird gegen den normalen Bedarf gemessen. Eine vollständig
-ausgegebene 80-Prozent-Ration ist weiterhin Unterversorgung.
+Der normale Nahrungsbedarf beträgt ohne Dorf ein Korn je Einwohner. Mit einer
+bereits wirksamen Dorfstufe `d` gilt nach den Ereignissen:
+`Normalbedarf = floor(Einwohner × (100 - 5 × d) / 100)`.
+Die gewählte Ration verlangt anschließend abgerundete 80, 100 oder 120 Prozent
+dieses Normalbedarfs; ausgegeben wird höchstens der vorhandene Kornbestand.
+`Versorgung = min(120, floor(ausgegebenes Korn × 100 / Normalbedarf))`.
+Eine vollständig ausgegebene 80-Prozent-Ration bleibt damit Unterversorgung;
+das Dorf verursacht keine scheinbare Versorgungslücke durch einen unveränderten
+Vergleichsbedarf. Der Bericht nennt den Normalbedarf und als Dorfersparnis
+`Einwohner - Normalbedarf`, vor Anwendung der gewählten Ration. Die Rundung kann
+die Ersparnis um weniger als ein Korn über den rechnerischen Prozentwert heben.
 
 ## Kaiseramt in der zweiten Generation
 
@@ -183,6 +191,13 @@ trägt den vollen Hofstaat und zieht eigene Hofereignisse.
 | Mühle | 220 × n² | 5 × n² | 20 | +15 Prozentpunkte Ertrag |
 | Markthalle | 260 × n² | 6 × n² | 15 | +65 Taler Einkommen |
 | Hospital | 180 × n² | 4 × n² | 10 | -1 Prozentpunkt Krankheitsverlust |
+| Dorf | 300 × n² | 6 × n² | 25 | -5 Prozentpunkte normaler Kornbedarf, +1 Prozentpunkt gesundes Wachstum |
+| Palast | 600 × n² | 20 × n² | 30 | +5 zum Jahreswert des Reichsverwalters, höchstens 100 insgesamt |
+| Kirche | 240 × n² | 5 × n² | 15 | +1 Zufriedenheit jährlich, höchstens 100 insgesamt |
+
+Alle sieben Gebäude sind bis Stufe 3 ausbaubar. Bei Dorf Stufe 3 bleiben somit
+85 Prozent des gewöhnlichen Kornbedarfs; Palast Stufe 3 kostet jährlich
+180 Taler Unterhalt. Die Landfläche ist die Summe aller Stufen mal Landbedarf.
 
 Jede neue Stufe belegt sofort zusätzliches Land, das schon in diesem Jahr für
 Korn fehlt. Eine Mühle auf Stufe 3 belegt insgesamt 60 Land. Der Bau wird nach
@@ -215,12 +230,27 @@ Verwertung kann die Schuld noch im selben Jahresabschluss unter das Limit bringe
 - Unter 100 Prozent: `-((100 - Versorgung) / 4 + 1)`.
 - Überschrittenes Kreditlimit nach Kostenabrechnung: zusätzlich -4.
 
+Diese normalen Änderungen werden zunächst auf 0–100 begrenzt. Danach erhöht
+die bereits wirksame Kirchenstufe die Zufriedenheit nochmals bis höchstens 100,
+bevor das Bevölkerungswachstum berechnet wird. Der Bericht `church_happy` nennt
+die tatsächliche Erhöhung: bei 99 Zufriedenheit und Kirche Stufe 3 beispielsweise
+nur einen Punkt. Auch Hofereignisse sind zu diesem Zeitpunkt bereits enthalten.
+
 Bei Versorgung unter 95 Prozent verlassen
 `Einwohner × (100 - Versorgung) / 400 + 1` Menschen das Land.
 Andernfalls verursacht Zufriedenheit unter 40 einen Verlust von
 `Einwohner × (41 - Zufriedenheit) / 500 + 1`.
-Sonst wächst das Land um 2–5 Prozent abhängig von der Zufriedenheit.
-Wachstum ist auf fünf Einwohner je Land begrenzt und entfällt bei überschrittenem Kreditlimit nach Kostenabrechnung.
+Sonst gilt als Grundwachstum `floor(Einwohner × (2 + floor((Zufriedenheit - 40) / 20)) / 100)`,
+also 2–5 Prozent. Nur in diesem positiven Zweig addiert das Dorf je wirksamer
+Stufe einen Prozentpunkt zum Satz; danach wird erneut ganzzahlig abgerundet.
+Bei Unterversorgung unter 95 Prozent oder Zufriedenheit unter 40 gibt es keinen
+Dorfbonus gegen Abwanderung. Positives Wachstum entfällt bei überschrittenem
+Kreditlimit nach Kostenabrechnung. Es wird außerdem auf den freien Platz bis
+`min(5 × Land, 10.000)` Einwohner begrenzt; ein bereits überschrittenes
+Kapazitätslimit bewirkt keine zusätzliche Abwanderung.
+Der Bericht `village_people` zählt nur die zusätzlichen Menschen über das
+Grundwachstum nach dieser Kapazitätsgrenze: `max(0, begrenztes Dorfwachstum - Grundwachstum)`.
+Ohne möglichen zusätzlichen Zuwachs ist der Berichtswert null.
 Der Mindestbestand von 100 Einwohnern bleibt auch bei Krankheiten erhalten.
 
 Das Lager fasst zunächst 1.000 Korn, dazu 1.200 je Speicherstufe. Überschüsse
@@ -239,9 +269,22 @@ Vorher werden nur bereits abgeschlossene Jahre gemittelt.
 2. **Landeshüter:** 70 Prozent der Versorgung, dazu bis zu 30 Reservepunkte
    aus 30 × gelagertem Korn / (Einwohner + 1).
 3. **Bürgervertreter:** Zufriedenheit abzüglich fehlender Versorgungsprozente.
-4. **Baumeister:** Summe aller Gebäudestufen × 100 / 12; bei nach der Verwertung noch überschrittenem Kreditlimit null.
+4. **Baumeister:** `min(100, Summe aller sieben Gebäudestufen × 100 / 12)`;
+   bei nach der Verwertung noch überschrittenem Kreditlimit null. Der bisherige
+   Divisor 12 bleibt erhalten. Gezählt wird der Bestand am Jahresende, auch
+   frisch fertiggestellte Stufen und unter Abzug erzwungener Verkäufe.
 5. **Reichsverwalter:** Einwohner × 25 / 1.000 + Zufriedenheit / 4,
-   abzüglich fehlender Versorgungsprozente.
+   abzüglich fehlender Versorgungsprozente, zuzüglich fünf Punkte je bereits
+   wirksamer Palaststufe; insgesamt auf 0–100 begrenzt.
+
+Für den Palast wird zuerst der unbeschränkte Grundwert `raw` aus Bevölkerung,
+Zufriedenheit und Versorgung berechnet. Mit `score(x) = min(100, max(0, x))`
+ist der tatsächliche Berichtswert
+`palace_points = score(raw + 5 × Palaststufe) - score(raw)`.
+Bei negativem Grundwert kann der Palast also zunächst nur dessen Defizit
+ausgleichen; bei einem Grundwert nahe 100 zählt nur der noch freie Abstand.
+Ein Neubau bringt erst im Folgejahr Palastpunkte. Ein freiwilliger Verkauf
+senkt den Bonus sofort, eine Zwangsverwertung erst im Folgejahr.
 
 Titel verwenden den Durchschnitt der fünf Werte des gerade abgeschlossenen
 Jahres: Graf ab 45, Fürst ab 60, Herzog ab 75. Titel sinken nicht wieder.
@@ -260,8 +303,11 @@ entscheidet die Wahl.
 
 Die KI berücksichtigt freies Ackerland sowohl für die erwartete Ernte als auch
 für ihren Landbedarf. Sie erhält ausschließlich `World`, ohne Zufallszustand und ohne aktuelle
-Aufträge. Sie bewertet höchstens sechs Kandidaten: Geld behalten, eines von vier
-Gebäuden ausbauen oder Land kaufen. Bei hoher Kasse legt sie Geld an; bei niedriger
+Aufträge. Sie wählt aus allen sieben Gebäuden höchstens drei bezahlbare,
+flächenmäßig mögliche Baukandidaten nach öffentlich bekannten Nutzenwerten aus.
+Zusätzlich vergleicht sie Geld behalten und, wenn sinnvoll, Land kaufen:
+höchstens fünf Kandidaten erhalten die vollständigen Vorschauen. Dorfbedarf und
+freie Ackerfläche werden je Entscheidung einmal berechnet. Bei hoher Kasse legt sie Geld an; bei niedriger
 Kasse hebt sie vorhandene Anlagen ab. Jeder Kandidat wird mit dem gemeinsamen
 Regelkern für normale Ernte und 70-Prozent-Ernte berechnet. Die Vorschau nimmt
 vollständigen Handel an; Marktknappheit bleibt ein Risiko wie für Menschen.

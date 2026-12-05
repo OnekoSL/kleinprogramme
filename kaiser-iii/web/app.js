@@ -3,10 +3,10 @@
   const names = ['Adlerfels', 'Lindenau', 'Falkenmark', 'Rosenheim'];
   const titles = ['Freiherr', 'Graf', 'Fürst', 'Herzog'];
   const personas = ['Verwalter', 'Kaufmann', 'Reformer'];
-  const buildings = ['Kornspeicher', 'Mühle', 'Markthalle', 'Hospital'];
+  const buildings = ['Kornspeicher', 'Mühle', 'Markthalle', 'Hospital', 'Dorf', 'Palast', 'Kirche'];
   const buildingLand = KaiserEngine.BUILDING_LAND;
-  const buildingBase = [180, 220, 260, 180];
-  const buildingUpkeep = [3, 5, 6, 4];
+  const buildingBase = [180, 220, 260, 180, 300, 600, 240];
+  const buildingUpkeep = [3, 5, 6, 4, 6, 20, 5];
   const electors = ['Schatzmeister', 'Landeshüter', 'Bürgervertreter', 'Baumeister', 'Reichsverwalter'];
   const events = ['Ruhiges Jahr', 'Krankheit', 'Unwetterschäden', 'Handelschance', 'Reiche Ernte', 'Dürre', 'Zuwanderung', 'Vorratsschädlinge', 'Schatzfund'];
   const eventStories = [
@@ -29,7 +29,7 @@
     'Eine prächtige Kaiserhochzeit kostet Geld und erfreut die Bevölkerung.',
     'Ein Friedensvertrag bringt zusätzliche Einnahmen und neue Zuversicht.'
   ];
-  const noBuild = 4;
+  const noBuild = 7;
   const years = 60;
   const electionInterval = 30;
   const number = new Intl.NumberFormat('de-DE');
@@ -241,7 +241,7 @@
       <p class="muted small">Anlagezinsen werden nach den Aufträgen auf die Geldanlage gutgeschrieben. Je Bankauftrag sind bis zu 4.000 Taler möglich. Kasse und Anlage sind jeweils auf 60.000 Taler begrenzt; an dieser Grenze endet die Zinsgutschrift.</p>
       <details class="details"><summary>Wenn der Kredit das Limit übersteigt</summary>
         <p>Am Jahresende wird nur der über dem Limit liegende Kredit automatisch getilgt: zuerst aus der Kasse, dann aus der Geldanlage. Danach folgen Gebäude, Korn und freies Land.</p>
-        <p>Gebäude bringen 60 % des Baupreises der verkauften Stufe. Die wertvollste Stufe wird zuerst verkauft; bei Gleichstand gilt Kornspeicher, Mühle, Markthalle, Hospital. Korn und Land bringen den Marktpreis abzüglich 5 % Gebühr, unabhängig von der Nachfrage. Ungedeckte Schulden bleiben bestehen.</p>
+        <p>Gebäude bringen 60 % des Baupreises der verkauften Stufe. Die wertvollste Stufe wird zuerst verkauft; bei Gleichstand gilt Kornspeicher, Mühle, Markthalle, Hospital, Dorf, Palast, Kirche. Korn und Land bringen den Marktpreis abzüglich 5 % Gebühr, unabhängig von der Nachfrage. Ungedeckte Schulden bleiben bestehen.</p>
       </details>
       <div class="actions">${action('Abbrechen', 'close-dialog')}<button type="submit" class="primary">Übernehmen</button></div></form>`);
   }
@@ -277,7 +277,10 @@
       `Lager ${format(1000 + level * 1200)} Korn, Verderb ${10 - level * 3} %`,
       `Ernte +${level * 15} %`,
       `Einkommen +${level * 65} Taler/Jahr`,
-      `Krankheitsverlust ${4 - level} % statt 4 %`
+      `Krankheitsverlust ${4 - level} % statt 4 %`,
+      `Normalbedarf −${level * 5} %, gesundes Wachstum +${level} ${level === 1 ? 'Prozentpunkt' : 'Prozentpunkte'}`,
+      `Reichsverwalter +${level * 5} Jahrespunkte, höchstens 100`,
+      `Zufriedenheit +${level}/Jahr, höchstens 100`
     ][index];
   }
 
@@ -287,7 +290,10 @@
       'Jede Stufe erhöht die Lagerkapazität um 1.200 Korn und senkt den jährlichen Verderb um 3 Prozentpunkte. Ohne Speicher: 1.000 Korn Kapazität und 10 % Verderb. Überschüsse über der Kapazität gehen verloren.',
       'Jede Stufe erhöht die Ernte um 15 % des Grundertrags. Stufe 3 liefert damit 45 % mehr Korn. Arbeitskräfte, Saatgut, Wetter und freie Anbaufläche bestimmen weiterhin die Ernte.',
       'Jede Stufe bringt jährlich 65 Taler zusätzlich zu den Steuern. Stufe 3 liefert 195 Taler im Jahr.',
-      'Bei einem Krankheitsereignis sinkt der Bevölkerungsverlust von 4 % ohne Hospital um 1 Prozentpunkt je Stufe: auf 3 %, 2 % oder 1 %. Das Hospital verhindert das Ereignis nicht.'
+      'Bei einem Krankheitsereignis sinkt der Bevölkerungsverlust von 4 % ohne Hospital um 1 Prozentpunkt je Stufe: auf 3 %, 2 % oder 1 %. Das Hospital verhindert das Ereignis nicht.',
+      'Jede Stufe senkt den normalen Nahrungsbedarf um 5 % der Einwohnerzahl. Die gewählte Ration bezieht sich auf diesen verringerten Bedarf. Bei gesunder, wachsender Bevölkerung kommt je Stufe 1 Prozentpunkt Geburtenwachstum hinzu; Schulden und die Bevölkerungskapazität begrenzen den Zuwachs weiterhin.',
+      'Jede Stufe erhöht den Jahresbeitrag für den Reichsverwalter um bis zu 5 Punkte, insgesamt höchstens 100 Jahrespunkte. Die Kurfürstenwertung mittelt die letzten fünf abgeschlossenen Jahre; der Bonus erhöht sie deshalb nicht sofort um den ganzen Jahresbetrag.',
+      'Jede Stufe erhöht die Zufriedenheit jährlich um 1 Punkt, höchstens auf 100. Die Gutschrift erfolgt vor der Bevölkerungsentwicklung. Der Jahresbericht zeigt nur die tatsächlich gutgeschriebenen Punkte.'
     ];
     return `<p class="muted small">${names[who]}: ${format(player.land)} Land insgesamt, ${format(player.buildingLand)} bebaut, ${format(player.farmland)} für Korn frei. Für die Ernte müssen außerdem Arbeitskräfte und Saatgut reichen.</p>
       <p class="small">Ein Ausbau oder ein Verkauf pro Jahr, höchstens Stufe 3. Ein Ausbau belegt sofort Fläche; Wirkung und Unterhalt beginnen im Folgejahr. Gebaut wird nach dem Handel, wenn Geld und freie Fläche reichen und der Kredit das Limit nicht übersteigt. Beim Verkauf geht die höchste Stufe für 60 % ihres Baupreises zurück; ihr Land wird sofort frei. Der Verkauf findet vor den Bankaufträgen und dem Handel statt. Die Kasse muss bereits zu Jahresbeginn Platz für den ganzen Erlös haben (höchstens 60.000 Taler). Sonst erst Geld anlegen oder ausgeben und im Folgejahr verkaufen. Bebautes Land kann nicht verkauft werden; mindestens 50 Land bleiben erhalten.</p>
@@ -374,8 +380,10 @@
     if (detailed) {
       if (report.eventPeople) rows.push([events[report.event] || 'Landesereignis', signed(report.eventPeople)]);
       if (report.imperialPeople) rows.push(['Reichsereignis · ' + (imperialEvents[report.imperialEvent] || 'Bevölkerungsänderung'), signed(report.imperialPeople)]);
-      // The report already includes both event effects in its annual total.
-      const development = report.population - report.eventPeople - report.imperialPeople;
+      // Separate recorded village births from the remaining annual change.
+      const villagePeople = Number.isFinite(report.villagePeople) ? report.villagePeople : 0;
+      if (villagePeople) rows.push(['Zusätzliche Geburten durch das Dorf', signed(villagePeople)]);
+      const development = report.population - report.eventPeople - report.imperialPeople - villagePeople;
       const reason = development < 0
         ? report.coverage < 95 ? 'Abwanderung durch Unterversorgung' : 'Abwanderung durch Unzufriedenheit'
         : development > 0 ? 'Bevölkerungswachstum' : 'Übrige Bevölkerungsentwicklung';
@@ -390,6 +398,24 @@
         : 'Dieser ältere Bericht enthält keine getrennten Einwohnerwirkungen der Ereignisse. Angezeigt werden der Anfangs- und Endbestand; die Einzelursachen lassen sich daraus nicht sicher aufschlüsseln.'}</p>
       ${detailed && report.event === 6 && report.eventPeople > 0 && report.coverage < 95
         ? '<p class="notice small">Die Zuwanderung wird vor der Versorgung eingerechnet. Bei weniger als 95 % des Normalbedarfs wandern Einwohner ab. Dieser Verlust kann größer sein als der Zuzug.</p>' : ''}
+    </section>`;
+  }
+
+  function buildingReport(report) {
+    const detailed = ['normalNeed', 'villageFood', 'villagePeople', 'churchHappy', 'palacePoints']
+      .every(field => Number.isFinite(report[field]));
+    if (!detailed) return `<section class="event-report" aria-label="Gebäudewirkungen"><h3>Gebäudewirkungen dieses Jahres</h3>
+      <p class="muted small">Dieser ältere Bericht enthält keine getrennten Wirkungen von Dorf, Palast und Kirche. Sie lassen sich aus dem heutigen Gebäudebestand nicht sicher bestimmen.</p></section>`;
+    return `<section class="event-report" aria-label="Gebäudewirkungen"><h3>Gebäudewirkungen dieses Jahres</h3>
+      ${stats([
+        ['Normalbedarf nach Dorfentlastung', format(report.normalNeed) + ' Korn'],
+        ['Durch das Dorf gesparter Normalbedarf', format(report.villageFood) + ' Korn'],
+        ['Zusätzliche Geburten durch das Dorf', signed(report.villagePeople)],
+        ['Kirche · Zufriedenheit', signed(report.churchHappy)],
+        ['Palast · Reichsverwalter-Jahrespunkte', signed(report.palacePoints)]
+      ], 'report-stats')}
+      <p class="muted small">Die gewählte Ration wird aus dem Normalbedarf berechnet; die Versorgung vergleicht das ausgegebene Korn mit diesem Bedarf. Dorfgeburten und Kirchenwirkung sind in Einwohnerzahl und Zufriedenheit bereits enthalten.</p>
+      <p class="muted small">Der Palastbeitrag gehört zum Jahreswert des Reichsverwalters (höchstens 100). Seine sichtbare Kurfürstenwertung mittelt die letzten fünf abgeschlossenen Jahre. Neue Ausbauten wirken erst im Folgejahr; angezeigt werden die tatsächlichen Beiträge dieses Jahres.</p>
     </section>`;
   }
 
@@ -482,6 +508,7 @@
         <div class="panel-head"><h2>Jahresergebnis</h2><strong>Erntewetter ${report.weather} %</strong></div>
         ${reportStats(report)}
         ${populationReport(report, player)}
+        ${buildingReport(report)}
         ${financeReport(report, player)}
         ${eventReport(report)}
         ${imperialNews(who)}
@@ -602,8 +629,9 @@
     const {player, report} = engine.preview(active, normalized);
     openModal('Vorschau', `<p class="muted small">Normale Ernte, vollständiger Handel, keine Zufallsereignisse.</p>
       ${hasChanges(request, normalized) ? '<p class="notice small">Die Vorschau rechnet mit den zulässigen Auftragsmengen.</p>' : ''}
-      ${stats([['Ernte', format(report.harvest) + ' Korn'], ['Nahrung · ausgegeben / geplant', format(report.food) + ' / ' + format(report.need) + ' Korn'], ['Taler zum Jahresende', format(player.cash)], ['Korn zum Jahresende', format(player.grain)], ['Einwohneränderung gesamt', signed(report.population)], ['Zufriedenheit', player.happy + ' / 100']])}
+      ${stats([['Ernte', format(report.harvest) + ' Korn'], ['Nahrung · ausgegeben / geplant', format(report.food) + ' / ' + format(report.need) + ' Korn'], ['Versorgung · Normalbedarf', report.coverage + ' %'], ['Taler zum Jahresende', format(player.cash)], ['Korn zum Jahresende', format(player.grain)], ['Einwohneränderung gesamt', signed(report.population)], ['Zufriedenheit', player.happy + ' / 100']])}
       ${populationReport(report, player)}
+      ${buildingReport(report)}
       ${financeReport(report, player)}
       <div class="actions">${action('Zur Planung', 'close-dialog')}</div>`);
   }
@@ -662,7 +690,7 @@
 
   async function settle() {
     if (ranked?.run) {
-      await ranked.send({ type: 'year', order: submitted[0] });
+      await ranked.send({ type: 'year', order: { ...submitted[0], ruleVersion: 5 } });
       return;
     }
     const orders = world.player.map((player, index) => player.human ? submitted[index] : engine.aiOrder(index));
@@ -790,13 +818,28 @@
     if (!ranked?.locked && event.target.id === 'finance-orders') applyFinance();
   });
 
+  function serverReports(run) {
+    let legacy = Number.isInteger(run.ruleVersion) && run.ruleVersion < 5;
+    try {
+      const header = atob(run.state.snapshot).slice(0, 5);
+      legacy ||= header.startsWith('K3SV') && header.charCodeAt(4) >= 1 && header.charCodeAt(4) < 5;
+    } catch { /* Older responses can also be identified by their rule version. */ }
+    return run.state.reports.map(report => ({
+      ...report,
+      ...(legacy && report.built === 4 ? { built: noBuild } : {}),
+      ...(legacy && report.sold === 4 ? { sold: noBuild } : {}),
+      ...(Array.isArray(report.forcedBuildings) && report.forcedBuildings.length === 4
+        ? { forcedBuildings: [...report.forcedBuildings, 0, 0, 0] } : {})
+    }));
+  }
+
   async function initialize() {
     try {
       engine = await KaiserEngine.create();
       render();
       if (typeof OnekoGameRun === 'undefined') return;
       ranked = OnekoGameRun.mount({
-        game: 'kaiser-iii', ruleVersion: 4, host: get('ranked-controls'),
+        game: 'kaiser-iii', ruleVersion: 5, host: get('ranked-controls'),
         description: 'Rangliste · 60 Jahre und zwei Generationen mit Adlerfels gegen drei Computerfürsten. Die Wahlpunkte nach Jahr 30 und 60 zählen zusammen, bis zu 1.000 Punkte.',
         onStart() {
           freeBackup = { snapshot: engine.save(), phase, view, world, humanSeats, preferences,
@@ -808,7 +851,7 @@
           world = engine.world();
           humanSeats = [0];
           preferences = names.map(() => engine.defaultOrder());
-          reports = run.state.reports;
+          reports = serverReports(run);
           reportPage = 0;
           active = 0;
           submitted = [];

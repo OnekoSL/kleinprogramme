@@ -9,7 +9,7 @@ static Game game;
 static Order orders[PLAYERS];
 static Report reports[PLAYERS];
 static U8 save_data[SAVE_SIZE];
-static I32 packed[64];
+static I32 packed[80];
 
 void *memcpy(void *destination, const void *source, size_t count)
 {
@@ -62,6 +62,7 @@ static I32 *write_player(I32 *out, const Player *player, U8 who)
 
 static void write_report(I32 *out, const Report *report)
 {
+    U8 i;
     *out++ = report->tax;
     *out++ = report->income;
     *out++ = report->cost;
@@ -94,16 +95,18 @@ static void write_report(I32 *out, const Report *report)
     *out++ = report->sold;
     *out++ = report->sale_income;
     *out++ = report->forced_savings;
-    *out++ = report->forced_buildings[0];
-    *out++ = report->forced_buildings[1];
-    *out++ = report->forced_buildings[2];
-    *out++ = report->forced_buildings[3];
+    for (i = 0; i < BUILDINGS; ++i) *out++ = report->forced_buildings[i];
     *out++ = report->forced_grain;
     *out++ = report->forced_land;
     *out++ = report->forced_income;
     *out++ = report->repaid;
     *out++ = report->loan;
     *out++ = report->deposit;
+    *out++ = report->normal_need;
+    *out++ = report->village_food;
+    *out++ = report->village_people;
+    *out++ = report->church_happy;
+    *out++ = report->palace_points;
 }
 
 static void write_election(I32 *out, const Election *e)

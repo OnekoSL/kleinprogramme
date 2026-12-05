@@ -9,7 +9,7 @@ Die übrigen Fürsten übernimmt der Computer mit drei verschiedenen Strategien.
 
 Öffne [web/index.html](web/index.html) in einem aktuellen Browser. Die Partie
 läuft offline und verwendet den gemeinsamen C-Regelquelltext in der aktuellen
-Version 4 mit 60 Jahren und Bankanlagen. Die mitgelieferte C64-Diskette verwendet dieselben
+Version 5 mit 60 Jahren, Bankanlagen und sieben Gebäuden. Die mitgelieferte C64-Diskette verwendet dieselben
 Regeln und wurde am 5. Dezember 2026 neu gebaut.
 
 Wähle im Startmenü die Anzahl der Mitspielenden oder beobachte vier
@@ -22,9 +22,10 @@ Profil. Bei direkt geöffneten Dateien kann auch der Dateipfad eine Rolle spiele
 
 ## Auf dem C64 oder in VICE spielen
 
-Die mitgelieferte **C64-Fassung v4 mit 60 Jahren** enthält beide Wahlen,
+Die mitgelieferte **C64-Fassung v5 mit 60 Jahren** enthält beide Wahlen,
 Gebäudeflächen, wechselnde Märkte, Landesereignisse, das Kaiseramt mit Hofstaat
-und die neuen Finanzregeln mit Geldanlage und Gebäudeverkauf.
+und Finanzregeln mit Geldanlage und Gebäudeverkauf. Dorf, Palast und Kirche
+ergänzen die vier bisherigen Gebäude.
 [D64-Diskette](dist/KaiserIII.d64), [einzelne PRG-Datei](dist/kaiser3.prg) und
 [SHA-256-Prüfsummen](dist/SHA256SUMS) stehen im Repository bereit.
 
@@ -61,7 +62,7 @@ Menschliche Spieler übernehmen nacheinander die Tastatur. Während der Planung:
 | 2 | Versorgung wechseln: 80, 100 oder 120 Prozent |
 | 3 | Getreidehandel: positive Zahl kaufen, negative verkaufen |
 | 4 | Landhandel: positive Zahl kaufen, negative verkaufen |
-| 5 | Bau/Verkauf öffnen; V wechselt die Aktion, 1–4 wählen das Gebäude, 0 löscht den Auftrag |
+| 5 | Bau/Verkauf öffnen; N blättert, V wechselt die Aktion, 1–7 wählen das Gebäude, 0 löscht den Auftrag |
 | 6 | Finanzmenü: 1 für Kredit/Tilgung, 2 für Anlage/Entnahme |
 | 7 | Vorschau unter durchschnittlichen Bedingungen |
 | 8 / 9 / 0 | Markt / eigenes Land / Kurfürsten |
@@ -82,9 +83,21 @@ Beginne mit 20 Prozent Steuern und normaler Versorgung. Sieh dir vor einem Bau
 die Vorräte und die Vorschau an. Eine Mühle verbessert die nächste Ernte;
 ein Speicher hilft gegen Verderb. Halte Geld für eine schlechte Ernte zurück.
 Das Land benötigt Arbeitskräfte und Saatgut, nicht nur eine große Fläche.
-Gebäude belegen je Stufe 10 Land (Kornspeicher), 20 (Mühle), 15 (Markthalle)
-oder 10 (Hospital). Diese Fläche fehlt sofort beim Kornanbau. Prüfe deshalb
-vor dem Ausbau die verbleibende Ackerfläche. Korn- und Landangebote schwanken
+Alle sieben Gebäude haben drei Ausbaustufen. Baupreis und jährlicher Unterhalt
+sind jeweils der Tabellenwert mal Stufe zum Quadrat; Land wird je Stufe belegt.
+
+| Gebäude | Baupreis-Basis | Unterhalt-Basis | Land je Stufe |
+|---|---:|---:|---:|
+| Kornspeicher | 180 | 3 | 10 |
+| Mühle | 220 | 5 | 20 |
+| Markthalle | 260 | 6 | 15 |
+| Hospital | 180 | 4 | 10 |
+| Dorf | 300 | 6 | 25 |
+| Palast | 600 | 20 | 30 |
+| Kirche | 240 | 5 | 15 |
+
+Diese Fläche fehlt sofort beim Kornanbau. Prüfe deshalb vor dem Ausbau die
+verbleibende Ackerfläche. Korn- und Landangebote schwanken
 von Jahr zu Jahr; der Markt zeigt die für dieses Jahr verfügbaren Mengen.
 
 Die Vorschau ist **keine Zusage**: Sie unterstellt eine durchschnittliche Ernte,
@@ -92,6 +105,15 @@ vollständige Handelsausführung und kein Zufallsereignis. Die Außenmarktmenge 
 begrenzt. Neubauten wirken erst im Folgejahr. Beim Verkauf entfällt die oberste
 Gebäudestufe sofort; sie bringt 60 Prozent ihres Baupreises zurück und gibt
 ihre Fläche frei. Im selben Jahr sind freiwilliger Bau und Verkauf ausgeschlossen.
+
+Ein Dorf senkt den normalen Kornbedarf je Stufe um fünf Prozent der Einwohnerzahl;
+erst danach wird die gewählte Ration berechnet. Bei gesunder Versorgung erhöht
+es positives Bevölkerungswachstum um einen Prozentpunkt je Stufe. Kredit- und
+Kapazitätsgrenzen gelten weiterhin. Ein Palast bringt je Stufe fünf zusätzliche
+Punkte im Jahreswert des Reichsverwalters, hat aber hohen Unterhalt. Eine Kirche
+erhöht die Zufriedenheit jährlich um einen Punkt je Stufe. Zufriedenheit und
+Kurfürstenwerte bleiben auf 100 begrenzt. Vorschau und Jahresbericht nennen die
+tatsächlich wirksamen Beiträge; Neubauten beginnen damit erst im Folgejahr.
 
 Geldanlagen erhalten jährlich 5 Prozent Zinsen, die auf dem Anlagekonto bleiben.
 Kredite kosten 10 Prozent. Unbezahlte Pflichtkosten erhöhen den Kredit;
@@ -147,9 +169,15 @@ auf der gesicherten Diskette.
 
 Zum Übernehmen alter Spielstände die SEQ-Dateien `K3-1-A`/`K3-1-B` bis
 `K3-3-A`/`K3-3-B` mit einem Disketteneditor auf die neue Arbeitsdiskette kopieren.
-Das neue Programm lädt die alten 210- und 237-Byte-Dateien und speichert danach im
-245-Byte-Format. Alte Kredite und Rückstände werden verlustfrei zu einem Kredit
-zusammengefasst; die Geldanlage beginnt bei null. Die gesicherte Originaldiskette behalten.
+Das neue Programm lädt die alten 210-, 237- und 245-Byte-Dateien und speichert
+danach im 257-Byte-Format. Bei Versionen 1–3 werden Kredite und Rückstände
+verlustfrei zusammengefasst und die Geldanlage beginnt bei null. Version 4
+behält vorhandene Anlagen und Kredite. Dorf, Palast und Kirche starten bei
+allen älteren Spielständen mit Stufe null. Die gesicherte Originaldiskette behalten.
+
+Die Formatgeschichte: Versionen 1/2 verwenden 210 Bytes, Version 3 ergänzt die
+zweite Generation in 237 Bytes, Version 4 die Finanzregeln in 245 Bytes und
+Version 5 die drei zusätzlichen Gebäude in 257 Bytes.
 
 ## Entwicklung und Nachweise
 
@@ -176,9 +204,9 @@ node web/build-engine.mjs
 vollständige Partien gegen eine separat kompilierte C-Referenz sowie
 Gebäudeflächen, variable Märkte und das Weiterladen älterer Spielstände.
 
-Der Quellstand verwendet Regelversion 4. Browser-Spielstände werden als Version
-4 gespeichert; Versionen 1 bis 3 lassen sich weiter laden. Alte aktive Partien
+Der Quellstand verwendet Regelversion 5. Browser-Spielstände werden als Version
+5 gespeichert; Versionen 1 bis 4 lassen sich weiter laden. Alte aktive Partien
 werden auf 60 Jahre erweitert; bereits abgeschlossene 30-Jahre-Partien bleiben
-abgeschlossen. Die C64-Binärdateien unter `dist/` sind ebenfalls auf Version 4
+abgeschlossen. Die C64-Binärdateien unter `dist/` sind ebenfalls auf Version 5
 aktualisiert. Vorhandene Arbeitsdisketten unter `spielstand/` werden beim Build
 nicht verändert; sie können noch das ältere Programm enthalten.

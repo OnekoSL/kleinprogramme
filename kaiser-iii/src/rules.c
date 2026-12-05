@@ -3,9 +3,9 @@
 
 /* Central balance parameters. Integer rounding is always downward unless
  * explicitly stated (fees, seed, interest). All players use these values. */
-const U16 building_base[4] = {180, 220, 260, 180};
-const U8 building_upkeep[4] = {3, 5, 6, 4};
-const U8 building_land[4] = {10, 20, 15, 10};
+const U16 building_base[BUILDINGS] = {180, 220, 260, 180, 300, 600, 240};
+const U8 building_upkeep[BUILDINGS] = {3, 5, 6, 4, 6, 20, 5};
+const U8 building_land[BUILDINGS] = {10, 20, 15, 10, 25, 30, 15};
 const U8 title_threshold[3] = {45, 60, 75};
 const U8 weather_table[10] = {70,85,85,100,100,100,100,115,115,130};
 
@@ -51,7 +51,7 @@ U16 credit_limit(const Player *p) { return p->people * 2U / 5U; }
 U16 build_cost(const Player *p, U8 b)
 {
     U16 level;
-    if (b>=4 || p->building[b]>=3) return 0;
+    if (b>=BUILDINGS || p->building[b]>=3) return 0;
     level=p->building[b]+1;
     return building_base[b]*level*level;
 }
@@ -74,6 +74,10 @@ U16 farmland(const Player *p)
     U16 occupied=occupied_land(p);
     return p->land>occupied ? p->land-occupied : 0;
 }
+U16 normal_need(const Player *p)
+{
+    return p->building[4] ? (U16)((U32)p->people*(100U-p->building[4]*5U)/100U) : p->people;
+}
 U8 emperor_mask(const World *w)
 {
     return w->campaign_years==YEARS && w->year>ELECTION_INTERVAL ? w->first_election.winners : 0;
@@ -82,7 +86,7 @@ U16 upkeep(const Player *p)
 {
     U16 n=p->people/25;
     U8 b;
-    for(b=0;b<4;++b) n+=building_upkeep[b]*p->building[b]*p->building[b];
+    for(b=0;b<BUILDINGS;++b) n+=building_upkeep[b]*p->building[b]*p->building[b];
     return n;
 }
 U16 trade_cost(U16 quantity, U16 price)
@@ -112,7 +116,7 @@ void normalize_order(const World *w, U8 who, const Order *in, Order *out)
     if(out->sell>BUILDINGS || !out->sell || !sale_value(p,out->sell-1)) out->sell=0;
     if(out->sell && (U32)budget+sale_value(p,out->sell-1)>MONEY_MAX) out->sell=0;
     if(out->sell) budget=bounded((U32)budget+sale_value(p,out->sell-1),MONEY_MAX);
-    if(out->build>=4 || out->sell || !build_cost(p,out->build)) out->build=NO_BUILD;
+    if(out->build>=BUILDINGS || out->sell || !build_cost(p,out->build)) out->build=NO_BUILD;
     if(out->deposit<0) {
         n=small(p->savings,small(MONEY_MAX-budget,LOAN_MAX));
         out->deposit=-(I16)small((U16)(-(I32)out->deposit),n);
@@ -195,14 +199,14 @@ static void trade(Player *p, U8 good, I16 amount, U16 price, Report *r)
 }
 static void finish(Player *p, const Order *o, U8 weather, U8 event, U8 emperor, U8 imperial_event, Report *r)
 {
-    U8 old[4],b,cov;
-    U16 area,n,capacity,startpop,basegrain;
+    U8 old[BUILDINGS],b,cov;
+    U16 area,n,capacity,startpop,basegrain,basegrowth;
     I16 delta,growth;
     U32 harvest;
-    memcpy(old,p->building,4);
+    memcpy(old,p->building,BUILDINGS);
     startpop=p->people;
     r->weather=weather; r->event=event; r->imperial_event=imperial_event;
-    if(o->build<4 && p->debt<=credit_limit(p)) {
+    if(o->build<BUILDINGS && p->debt<=credit_limit(p)) {
         n=build_cost(p,o->build);
         if(n && p->cash>=n && farmland(p)>=building_land[o->build]) {
             p->cash-=n; ++p->building[o->build]; r->built=o->build;
@@ -254,9 +258,11 @@ static void finish(Player *p, const Order *o, U8 weather, U8 event, U8 emperor, 
     }
     n=score((I16)p->happy+delta);
     r->imperial_happy=(I16)n-p->happy; p->happy=(U8)n;
-    r->need=(U16)((U32)p->people*o->ration/100);
+    r->normal_need=old[4] ? (U16)((U32)p->people*(100U-old[4]*5U)/100U) : p->people;
+    r->village_food=p->people-r->normal_need;
+    r->need=(U16)((U32)r->normal_need*o->ration/100);
     r->food=small(p->grain,r->need); p->grain-=r->food;
-    cov=(U8)small((U16)((U32)r->food*100/p->people),120);
+    cov=(U8)small((U16)((U32)r->food*100/r->normal_need),120);
     r->coverage=cov;
     /* Round the tax penalty down as in the C64 build's arithmetic shift. */
     delta=o->tax>20 ? -(I16)((o->tax-20+1)/2) : (20-o->tax)/5;
@@ -264,7 +270,7 @@ static void finish(Player *p, const Order *o, U8 weather, U8 event, U8 emperor, 
     else if(cov>=100) delta+=1;
     else delta-=(100-cov)/4+1;
     n=p->people/25;
-    for(b=0;b<4;++b) n+=building_upkeep[b]*old[b]*old[b];
+    for(b=0;b<BUILDINGS;++b) n+=building_upkeep[b]*old[b]*old[b];
     r->savings_interest=small(p->savings/20U,MONEY_MAX-p->savings);
     p->savings+=r->savings_interest; r->income+=r->savings_interest;
     r->credit_interest=p->debt ? (p->debt+9UL)/10UL : 0;
@@ -272,6 +278,8 @@ static void finish(Player *p, const Order *o, U8 weather, U8 event, U8 emperor, 
     r->cost+=(U32)n+r->credit_interest; pay(p,(U32)n+r->credit_interest);
     if(p->debt>credit_limit(p)) delta-=4;
     p->happy=score((I16)p->happy+delta);
+    r->church_happy=small(old[6],100U-p->happy);
+    p->happy+=r->church_happy;
     if(cov<95) growth=-(I16)((U32)p->people*(100U-cov)/400U+1);
     else if(p->happy<40) growth=-(I16)((U32)p->people*(41U-p->happy)/500U+1);
     else growth=(I16)(p->people*(2U+(p->happy-40U)/20U)/100U);
@@ -279,11 +287,20 @@ static void finish(Player *p, const Order *o, U8 weather, U8 event, U8 emperor, 
     if(growth>0) {
         capacity=small(p->land*5U,POP_MAX);
         if(p->people>=capacity) growth=0;
-        else growth=small(growth,capacity-p->people);
+        else {
+            basegrowth=growth;
+            if(old[4]) growth=(I16)((U32)p->people*(2U+(p->happy-40U)/20U+old[4])/100U);
+            growth=small(growth,capacity-p->people);
+            r->village_people=growth>basegrowth ? growth-basegrowth : 0;
+        }
     }
     delta=(I16)p->people+growth;
     p->people=delta<MIN_POP ? MIN_POP : small(delta,POP_MAX);
     r->population=(I16)p->people-startpop;
+    if(old[5]) {
+        delta=(I16)((U32)p->people*25/1000)+p->happy/4-(100-(I16)small(cov,100));
+        r->palace_points=score(delta+old[5]*5)-score(delta);
+    }
     capacity=1000U+old[0]*1200U;
     r->loss+=p->grain>capacity ? p->grain-capacity : 0;
     p->grain=small(p->grain,capacity);
@@ -384,9 +401,9 @@ static void record(World *w, U8 i, Report *r)
     h[0]=score(value);
     h[1]=small(r->coverage,100)*7U/10U+small((U16)((U32)p->grain*30/(p->people+1)),30);
     h[2]=score((I16)p->happy-(100-(I16)small(r->coverage,100)));
-    for(b=0;b<4;++b) levels+=p->building[b];
-    h[3]=p->debt>credit_limit(p) ? 0 : levels*100/12;
-    h[4]=score((I32)p->people*25/1000+p->happy/4-(100-(I16)small(r->coverage,100)));
+    for(b=0;b<BUILDINGS;++b) levels+=p->building[b];
+    h[3]=p->debt>credit_limit(p) ? 0 : small(levels*100/12,100);
+    h[4]=score((I32)p->people*25/1000+p->happy/4-(100-(I16)small(r->coverage,100)))+r->palace_points;
     for(b=0;b<5;++b) sum+=h[b];
     t=p->title;
     while(t<3 && sum>=title_threshold[t]*5U) ++t;
@@ -526,7 +543,7 @@ U8 valid_game(const Game *g)
     for(i=0;i<4;++i) {
         p=&w->player[i];
         if(p->people<MIN_POP || p->people>POP_MAX || p->land<MIN_LAND || p->land>LAND_MAX || p->grain>GRAIN_MAX || p->cash>MONEY_MAX || p->debt>DEBT_MAX || p->savings>MONEY_MAX || p->happy>100 || p->title>3 || p->human>1 || p->persona>2) return 0;
-        for(b=0;b<4;++b) if(p->building[b]>3) return 0;
+        for(b=0;b<BUILDINGS;++b) if(p->building[b]>3) return 0;
         for(j=0;j<5;++j) for(k=0;k<5;++k) if(p->history[j][k]>100) return 0;
     }
     return 1;

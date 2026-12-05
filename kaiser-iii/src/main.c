@@ -15,8 +15,8 @@ static Election election;
 static U8 active,who;
 static const char *names[4]={"ADLERFELS","LINDENAU","FALKENMARK","ROSENHEIM"};
 static const char *titles[4]={"FREIHERR","GRAF","FUERST","HERZOG"};
-static const char *buildings[4]={"KORNSPEICHER","MUEHLE","MARKTHALLE","HOSPITAL"};
-static const char *effects[4]={"+1200 LAGER, WENIGER VERDERB","+15% ERTRAG BEI NORMALER ERNTE","+65 TALER JAHRESEINKOMMEN","GERINGERE KRANKHEITSVERLUSTE"};
+static const char *buildings[BUILDINGS]={"KORNSPEICHER","MUEHLE","MARKTHALLE","HOSPITAL","DORF","PALAST","KIRCHE"};
+static const char *effects[BUILDINGS]={"+1200 LAGER, WENIGER VERDERB","+15% ERTRAG BEI NORMALER ERNTE","+65 TALER JAHRESEINKOMMEN","GERINGERE KRANKHEITSVERLUSTE","-5% KORN, +1%-PUNKT WACHSTUM","+5 REICHSPUNKTE, HOHER UNTERHALT","+1 ZUFRIEDENHEIT PRO JAHR"};
 static const char *electors[5]={"SCHATZMEISTER","LANDESHUETER","BUERGERVERTRETER","BAUMEISTER","REICHSVERWALTER"};
 static const char *events[9]={"RUHIGES JAHR","KRANKHEIT","UNWETTERSCHAEDEN","HANDELSCHANCE","REICHE ERNTE","DUERRE","ZUWANDERUNG","VORRATSSCHAEDLINGE","SCHATZFUND"};
 static const char *imperial_events[7]={"KEIN BESONDERES HOFERREIGNIS","GRENZKRIEG","REICHSTRIBUT","HOFINTRIGE","REICHSTAG","KAISERHOCHZEIT","FRIEDENSVERTRAG"};
@@ -95,7 +95,8 @@ static void overview(U8 i)
     gotoxy(2,11); cprintf("ZUFRIEDENHEIT %3u / 100",p->happy);
     gotoxy(2,13); cprintf("KREDIT %6lu   ANLAGE %5u",p->debt,p->savings);
     gotoxy(2,14); cprintf("ACKER %u / BEBAUT %u",farmland(p),occupied_land(p));
-    for(b=0;b<4;++b) { gotoxy(2,16+b); cprintf("%-15s STUFE %u",buildings[b],p->building[b]); }
+    text(2,15,"GEBAEUDE / STUFE");
+    for(b=0;b<BUILDINGS;++b) { gotoxy(b<4 ? 2 : 21,16+(b&3)); cprintf("%-12s %u",buildings[b],p->building[b]); }
     pause_page();
 }
 static void market(void)
@@ -115,25 +116,27 @@ static void market(void)
 }
 static U8 building_menu(U8 current)
 {
-    U8 b,c,selling=draft.sell!=0;
+    U8 b,c,y,page=0,selling=draft.sell!=0;
     Player *p=&game.world.player[who];
     while(1) {
         screen(selling ? "GEBAEUDEVERKAUF" : "BAUVORHABEN");
-        for(b=0;b<4;++b) {
-            gotoxy(2,5+3*b); cprintf("%u %-13s STUFE %u/3",b+1,buildings[b],p->building[b]);
-            gotoxy(4,6+3*b);
+        for(b=page;b<BUILDINGS && b<page+4;++b) {
+            y=5+3*(b-page);
+            gotoxy(2,y); cprintf("%u %-13s STUFE %u/3",b+1,buildings[b],p->building[b]);
+            gotoxy(4,y+1);
             if(selling) cprintf("%u TALER ERLOES",sale_value(p,b));
             else if(p->building[b]<3) cprintf("%u TALER + %u LAND",build_cost(p,b),building_land[b]);
             else cputs("VOLL AUSGEBAUT");
-            textcolor(COLOR_GRAY2); text(4,7+3*b,effects[b]); textcolor(COLOR_WHITE);
+            textcolor(COLOR_GRAY2); text(4,y+2,effects[b]); textcolor(COLOR_WHITE);
         }
         text(2,18,selling ? "OBERSTE STUFE: WIRKUNG ENDET SOFORT." : "WIRKUNG AB DEM FOLGENDEN JAHR.");
-        text(2,20,"V: ZWISCHEN BAU UND VERKAUF WECHSELN");
-        footer("1-4: WAHL  0: KEINS  Z: ZURUECK");
+        text(2,20,"N: SEITE  V: BAU/VERKAUF");
+        footer("1-7: WAHL  0: KEINS  Z: ZURUECK");
         c=key(); if(c=='Z') return current;
         if(c=='V') selling=!selling;
+        if(c=='N') page=page ? 0 : 4;
         if(c=='0') { draft.sell=0; return NO_BUILD; }
-        if(c>='1' && c<='4') {
+        if(c>='1' && c<='7') {
             b=c-'1';
             if(selling && p->building[b]) { draft.sell=b+1; return NO_BUILD; }
             if(!selling && p->building[b]<3) { draft.sell=0; return b; }
@@ -194,7 +197,7 @@ static void help(void)
     text(2,20,"JEDES JAHR ENTSCHEIDEN ALLE GEHEIM."); pause_page();
     screen("KRISEN UND AUFSTIEG");
     text(2,5,"HOHE STEUERN SENKEN ZUFRIEDENHEIT.");
-    text(2,7,"NORMALE NAHRUNG: 1 KORN PRO KOPF.");
+    text(2,7,"NAHRUNG: 1 KORN/KOPF, DORF SPART.");
     text(2,9,"SAATGUT: 1 KORN JE 10 LAND.");
     text(2,11,"KREDITLIMIT: 40% DER EINWOHNERZAHL.");
     text(2,12,"ZINS: KREDIT 10% / ANLAGE 5%.");
@@ -207,8 +210,8 @@ static void help(void)
     text(2,5,"SCHATZ: EINKOMMEN, WENIG SCHULDEN.");
     text(2,7,"LAND: VERSORGUNG UND VORRAETE.");
     text(2,9,"BUERGER: ZUFRIEDENHEIT, KEIN HUNGER.");
-    text(2,11,"BAU: STUFEN DER VIER GEBAEUDE.");
-    text(2,13,"REICH: GESUNDE BEVOELKERUNG.");
+    text(2,11,"BAU: STUFEN DER SIEBEN GEBAEUDE.");
+    text(2,13,"REICH: BEVOELKERUNG UND PALAST.");
     text(2,15,"DREI STIMMEN SIND DIE MEHRHEIT.");
     text(2,17,"SONST FOLGT EINE STICHWAHL.");
     text(2,19,"GLEICHE LEISTUNG: GETEILTER SIEG."); pause_page();
@@ -244,20 +247,27 @@ static U8 slots(U8 saving)
     }
     message(errors[err]); return 0;
 }
+static void building_effects(const Report *r,U8 y)
+{
+    gotoxy(2,y-2); cprintf("NORMALBEDARF: %u KORN",r->normal_need);
+    gotoxy(2,y); cprintf("DORF: -%u KORN / +%u EINW.",r->village_food,r->village_people);
+    gotoxy(2,y+4); cprintf("KIRCHE +%u GLUECK / PALAST +%u PKT",r->church_happy,r->palace_points);
+}
 static void forecast_page(void)
 {
     normalize_order(&game.world,who,&draft,&normalized);
     preview(&game.world,who,&normalized,100,&projected,&forecast);
     screen("VORSCHAU - SCHAETZUNG");
     textcolor(COLOR_YELLOW); text(2,5,"NORMALE ERNTE, VOLLER HANDEL,"); text(2,6,"KEINE ZUFALLSEREIGNISSE."); textcolor(COLOR_WHITE);
-    gotoxy(2,7); cprintf("GEPLANTE BAUKOSTEN: %u",normalized.build<4 ? build_cost(&game.world.player[who],normalized.build) : 0);
+    gotoxy(2,7); cprintf("GEPLANTE BAUKOSTEN: %u",normalized.build<BUILDINGS ? build_cost(&game.world.player[who],normalized.build) : 0);
     gotoxy(2,8); cprintf("STEUERN %u   EINKOMMEN %u",forecast.tax,forecast.income);
-    gotoxy(2,10); cprintf("PFLICHTKOSTEN %lu",forecast.cost);
+    gotoxy(2,10); cprintf("KOSTEN %lu",forecast.cost);
     gotoxy(2,12); cprintf("ERNTE %u   SAATGUT %u",forecast.harvest,forecast.seed);
     gotoxy(2,14); cprintf("NAHRUNG %u VON %u",forecast.food,forecast.need);
     gotoxy(2,16); cprintf("REST: %u TALER / %u KORN",projected.cash,projected.grain);
     gotoxy(2,17); cprintf("KREDIT %lu   ANLAGE %u",projected.debt,projected.savings);
     gotoxy(2,18); cprintf("EINWOHNER %+d  ZUFRIEDENHEIT %u",forecast.population,projected.happy);
+    building_effects(&forecast,15);
     if(memcmp(&draft,&normalized,sizeof(draft))) text(2,20,"BUDGET/GRENZEN KUERZEN DEN AUFTRAG!");
     pause_page();
 }
@@ -271,7 +281,7 @@ static void decide(void)
         gotoxy(2,7); cprintf("2 VERSORGUNG          %u%%",draft.ration);
         gotoxy(2,9); cprintf("3 GETREIDEHANDEL      %+d",draft.grain);
         gotoxy(2,11); cprintf("4 LANDHANDEL          %+d",draft.land);
-        gotoxy(2,13); cprintf("5 %s: %s",draft.sell ? "VERKAUF" : "BAU",draft.sell ? buildings[draft.sell-1] : (draft.build<4 ? buildings[draft.build] : "KEIN AUSBAU"));
+        gotoxy(2,13); cprintf("5 %s: %s",draft.sell ? "VERKAUF" : "BAU",draft.sell ? buildings[draft.sell-1] : (draft.build<BUILDINGS ? buildings[draft.build] : "KEIN AUSBAU"));
         gotoxy(2,15); cprintf("6 FINANZEN           %+d / %+d",draft.loan,draft.deposit);
         text(2,18,"7 VORSCHAU   8 MARKT   9 LANDESDATEN");
         text(2,20,"0 KURFUERSTEN   H HILFE"); footer("RETURN: AUFTRAEGE BESTAETIGEN");
@@ -304,27 +314,29 @@ static void report_page(U8 i)
     textcolor(COLOR_YELLOW); text(2,7,events[r->event]); textcolor(COLOR_WHITE);
     gotoxy(2,9); cprintf("HANDEL: KORN %+d  LAND %+d",r->traded[0],r->traded[1]);
     gotoxy(2,11); cprintf("ERNTE %u   VERBRAUCH %u/%u",r->harvest,r->food,r->need);
-    gotoxy(2,13); cprintf("EINKOMMEN %u  PFLICHTKOSTEN %lu",r->income,r->cost);
+    gotoxy(2,13); cprintf("EINKOMMEN %u / KOSTEN %lu",r->income,r->cost);
     gotoxy(2,15); cprintf("EINWOHNER %+d   LAGERVERLUST %u",r->population,r->loss);
-    gotoxy(2,17); cprintf("BAU: %s",r->built<4 ? buildings[r->built] : "KEIN AUSBAU");
-    if(orders[i].build<4 && r->built==NO_BUILD) text(2,18,"BAU: GELD, LAND ODER KREDITLIMIT.");
+    building_effects(r,12);
+    gotoxy(2,17); cprintf("BAU: %s",r->built<BUILDINGS ? buildings[r->built] : "KEIN AUSBAU");
+    if(orders[i].build<BUILDINGS && r->built==NO_BUILD) text(2,18,"BAU: GELD, LAND ODER KREDITLIMIT.");
     if(r->coverage<100) text(2,19,"ZU WENIG NAHRUNG: ABWANDERUNG.");
     else if(game.world.player[i].debt>credit_limit(&game.world.player[i])) text(2,19,"RESTKREDIT LIEGT UEBER DEM LIMIT.");
     else if(orders[i].tax>20) text(2,19,"HOHE STEUERN SENKEN ZUFRIEDENHEIT.");
     else text(2,19,"GUTE VERSORGUNG STAERKT DAS LAND.");
     if(r->promotion) { textcolor(COLOR_YELLOW); text(2,20,"NEUER ADELSTITEL!"); textcolor(COLOR_WHITE); }
     pause_page();
-    if(r->credit_interest || r->savings_interest || r->loan || r->deposit || r->sold<4 || r->repaid || r->forced_income || r->forced_savings) {
+    if(r->credit_interest || r->savings_interest || r->loan || r->deposit || r->sold<BUILDINGS || r->repaid || r->forced_income || r->forced_savings) {
         screen("FINANZBERICHT"); year_header(game.world.year-1);
         text(2,4,names[i]);
         gotoxy(2,5); cprintf("KASSE %u   ANLAGE %u",game.world.player[i].cash,game.world.player[i].savings);
         gotoxy(2,7); cprintf("KREDIT %lu",game.world.player[i].debt);
         gotoxy(2,9); cprintf("ZINS: KREDIT %lu / ANLAGE %u",r->credit_interest,r->savings_interest);
         gotoxy(2,11); cprintf("AUFTRAG: KREDIT %+d / ANLAGE %+d",r->loan,r->deposit);
-        gotoxy(2,13); cprintf("VERKAUF: %s / %u",r->sold<4 ? buildings[r->sold] : "KEINER",r->sale_income);
+        gotoxy(2,13); cprintf("VERKAUF: %s / %u",r->sold<BUILDINGS ? buildings[r->sold] : "KEINER",r->sale_income);
         gotoxy(2,15); cprintf("AUTO-TILGUNG: %lu",r->repaid);
         gotoxy(2,16); cprintf("ANLAGE ENTNOMMEN: %u",r->forced_savings);
-        gotoxy(2,18); cprintf("SPEI/MUE/MARK/HOSP: %u/%u/%u/%u",r->forced_buildings[0],r->forced_buildings[1],r->forced_buildings[2],r->forced_buildings[3]);
+        gotoxy(2,17); cprintf("SPEI/MUE/MARK/HOSP: %u/%u/%u/%u",r->forced_buildings[0],r->forced_buildings[1],r->forced_buildings[2],r->forced_buildings[3]);
+        gotoxy(2,18); cprintf("DORF/PALAST/KIRCHE: %u/%u/%u",r->forced_buildings[4],r->forced_buildings[5],r->forced_buildings[6]);
         gotoxy(2,19); cprintf("ZWANG: KORN %u / LAND %u",r->forced_grain,r->forced_land);
         gotoxy(2,20); cprintf("ZWANGSERLOES: %lu",r->forced_income);
         pause_page();

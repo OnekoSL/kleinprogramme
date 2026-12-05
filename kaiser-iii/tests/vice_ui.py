@@ -19,8 +19,10 @@ VICE = VICE_ROOT / 'bin/x64sc.exe'
 OUT = ROOT / 'build/vice'
 LEGACY_IMAGE = Path(os.environ.get('KAISER_LEGACY_IMAGE') or OUT / 'legacy-v1-original.d64').resolve()
 LEGACY_V3_IMAGE = Path(os.environ.get('KAISER_LEGACY_V3_IMAGE') or OUT / 'legacy-v3-original.d64').resolve()
-SAVE_VERSION, SAVE_SIZE, PLAYER_SIZE, CAMPAIGN_OFFSET = 4, 245, 47, 216
+LEGACY_V4_IMAGE = Path(os.environ.get('KAISER_LEGACY_V4_IMAGE') or OUT / 'legacy-v4-original.d64').resolve()
+SAVE_VERSION, SAVE_SIZE, PLAYER_SIZE, CAMPAIGN_OFFSET = 5, 257, 50, 228
 NAMES = ('ADLERFELS', 'LINDENAU', 'FALKENMARK', 'ROSENHEIM')
+BUILDING_NAMES = ('KORNSPEICHER','MUEHLE','MARKTHALLE','HOSPITAL','DORF','PALAST','KIRCHE')
 
 class Monitor:
     def __init__(self, image=None, port=6513, launch=True, readonly=False):
@@ -246,11 +248,11 @@ def check_wire(data, version, size):
 
 def check_saved_image(image):
     for name in ('k3-1-a','k3-1-b','k3-2-a','k3-3-a','k3-3-b'):
-        data=disk_file(image,name,'v4-'+name)
+        data=disk_file(image,name,'v5-'+name)
         check_wire(data,SAVE_VERSION,SAVE_SIZE)
-    succession=disk_file(image,'k3-3-b','v4-succession')
+    succession=disk_file(image,'k3-3-b','v5-succession')
     assert succession[11]==31 and succession[CAMPAIGN_OFFSET]==60 and succession[CAMPAIGN_OFFSET+17]!=0
-    print('VICE disk files: all three slots, alternating generations, 245-byte v4 CRC and saved first election: PASS',flush=True)
+    print('VICE disk files: all three slots, alternating generations, 257-byte v5 CRC and saved first election: PASS',flush=True)
 
 def finance_ui():
     """Use only normal orders to exercise savings, sales and liquidation."""
@@ -339,6 +341,94 @@ def finance_ui():
             year_header(m.wait('DER JAHRESANFANG'),2)
         finally: m.close()
     print('VICE finance: bank deposit/withdrawal, both interest rates, repayment, 60% building sale, automatic savings/building liquidation: PASS',flush=True)
+
+def building_bonuses(text):
+    normal=re.search(r'NORMALBEDARF: (\d+) KORN',text)
+    village=re.search(r'DORF: -(\d+) KORN / \+(\d+) EINW\.',text)
+    other=re.search(r'KIRCHE \+(\d+) GLUECK / PALAST \+(\d+) PKT',text)
+    assert normal and village and other,text
+    assert not text.splitlines()[24].strip(), 'Building report overflowed the screen'
+    return tuple(map(int,(normal[1],village[1],village[2],other[1],other[2])))
+
+def buildings_ui():
+    """Select all seven buildings; build, use and sell the three additions."""
+    for index,cost,land,sale in ((4,300,25,180),(5,600,30,360),(6,240,15,144)):
+        name=BUILDING_NAMES[index]
+        m=Monitor()
+        try:
+            m.wait('NEUES SPIEL'); m.resource('Speed',1000)
+            m.keys('1'); m.wait('ANZAHL MENSCHLICHER SPIELER'); m.keys('\r'); m.wait('DER JAHRESANFANG')
+            m.keys('1'); text=m.wait('GEBAEUDE / STUFE')
+            assert all(building in text for building in BUILDING_NAMES),text
+            year_header(text,1); m.keys('\r'); m.wait('DER JAHRESANFANG')
+            for year in (1,2,3):
+                m.keys('\r'); m.wait('SPIELERWECHSEL'); m.keys('\r'); m.wait('1 STEUERN')
+                if year==1:
+                    if index==4:
+                        # Every direct key works independently of the visible page.
+                        for selected,building in enumerate(BUILDING_NAMES,1):
+                            m.keys('5'); text=m.wait('BAUVORHABEN')
+                            assert '1-7: WAHL' in text,text
+                            m.keys(str(selected)); text=m.wait('1 STEUERN')
+                            assert f'5 BAU: {building}' in text,text
+                        m.keys('5'); m.wait('BAUVORHABEN'); m.keys('Z')
+                        assert '5 BAU: KIRCHE' in m.wait('1 STEUERN')
+                        m.keys('5'); m.wait('BAUVORHABEN'); m.keys('0')
+                        assert '5 BAU: KEIN AUSBAU' in m.wait('1 STEUERN')
+                    m.keys('5'); m.wait('BAUVORHABEN'); m.keys('N'); text=m.wait('5 DORF')
+                    assert f'{cost} TALER + {land} LAND' in text,text
+                    assert all(building in text for building in BUILDING_NAMES[4:]),text
+                    year_header(text,1)
+                    if index==4: m.snapshot('buildings-v5.png')
+                    m.keys('N'); m.wait('1 KORNSPEICHER'); m.keys('N'); m.wait('5 DORF')
+                    m.keys(str(index+1)); assert f'5 BAU: {name}' in m.wait('1 STEUERN')
+                elif year==3:
+                    m.keys('5'); m.wait('BAUVORHABEN'); m.keys('N'); m.wait('5 DORF')
+                    m.keys('V'); text=m.wait('GEBAEUDEVERKAUF')
+                    assert f'{sale} TALER ERLOES' in text,text
+                    m.keys(str(index+1)); assert f'5 VERKAUF: {name}' in m.wait('1 STEUERN')
+                m.keys('7'); text=m.wait('VORSCHAU - SCHAETZUNG'); values=building_bonuses(text)
+                if year in (1,3):
+                    assert values[1:]==(0,0,0,0), 'New construction/sale changed active bonuses: '+text
+                elif index==4:
+                    assert values[1]>0 and values[2]>0 and values[3:]==(0,0),text
+                elif index==5:
+                    assert values[1:]==(0,0,0,5),text
+                else:
+                    assert values[1:]==(0,0,1,0),text
+                if year==2: m.snapshot('effects-'+name.lower()+'-forecast.png')
+                m.keys('\r'); m.wait('1 STEUERN'); m.keys('\r')
+                text=m.wait(('BITTE BESTAETIGEN','AUFTRAEGE AN BUDGET'))
+                assert 'BITTE BESTAETIGEN' in text,text
+                m.keys('J'); text=m.wait('WETTER:',45); year_header(text,year)
+                values=building_bonuses(text)
+                if year==1:
+                    assert f'BAU: {name}' in text and values[1:]==(0,0,0,0),text
+                elif year==2:
+                    assert values[1 if index==4 else 4 if index==5 else 3]>0,text
+                    m.snapshot('building-effects-v5.png' if index==4 else 'effects-'+name.lower()+'-report.png')
+                else:
+                    assert values[1:]==(0,0,0,0),text
+                    m.keys('\r'); text=m.wait('FINANZBERICHT'); year_header(text,year)
+                    assert f'VERKAUF: {name} / {sale}' in text,text
+                    assert 'DORF/PALAST/KIRCHE: 0/0/0' in text,text
+                    m.snapshot('sale-'+name.lower()+'.png')
+                advance_report(m,year,'DER JAHRESANFANG')
+                if year==2:
+                    save_slot(m,1)
+                    m.keys('L'); m.wait('SPIEL LADEN'); m.keys('1'); m.wait('BITTE BESTAETIGEN')
+                    m.keys('J'); m.wait('SPIELSTAND GELADEN',60); m.keys('\r')
+                    year_header(m.wait('DER JAHRESANFANG'),3)
+                    m.keys('1'); text=m.wait('GEBAEUDE / STUFE')
+                    assert re.search(rf'{name}\s+1\b',text),text
+                    m.snapshot('land-'+name.lower()+'.png'); m.keys('\r'); m.wait('DER JAHRESANFANG')
+            save_slot(m,1)
+        finally: m.close()
+        built=disk_file(OUT/'ui-test.d64','k3-1-a','building-'+name.lower())
+        sold=disk_file(OUT/'ui-test.d64','k3-1-b','sold-'+name.lower())
+        check_wire(built,SAVE_VERSION,SAVE_SIZE); check_wire(sold,SAVE_VERSION,SAVE_SIZE)
+        assert built[44+index]==1 and sold[44:51]==bytes(7), 'Seven-building save/sale mismatch'
+        print(f'VICE {name}: two-page menu, delayed bonuses, actual report, save/reload and immediate 60% sale: PASS',flush=True)
 
 def smoke():
     m=Monitor()
@@ -468,7 +558,7 @@ def observer_court():
     finally: m.close()
 
 def legacy_load():
-    """Create a genuine v1 UI save, upgrade only its program, load with v4."""
+    """Create a genuine v1 UI save, upgrade only its program, load with v5."""
     assert LEGACY_IMAGE.is_file(), f'Legacy image missing: {LEGACY_IMAGE}'
     m=Monitor(image=LEGACY_IMAGE)
     try:
@@ -485,7 +575,7 @@ def legacy_load():
     shutil.copyfile(OUT/'ui-test.d64',legacy_saved)
     old=disk_file(legacy_saved,'k3-1-a','legacy-original')
     check_wire(old,1,210); assert old[11]==2
-    upgraded=OUT/'legacy-v4-upgrade.d64'
+    upgraded=OUT/'legacy-v1-to-v5.d64'
     shutil.copyfile(legacy_saved,upgraded)
     # Replace only the executable on the private fixture; all SEQ save bytes
     # are left exactly as written by the old program's actual disk UI.
@@ -499,9 +589,9 @@ def legacy_load():
         text=m.wait('NEUES SPIEL'); assert '60 JAHRE' in text
         m.resource('Speed',1000); m.keys('2'); m.wait('SPIEL LADEN'); m.keys('1')
         m.wait('SPIELSTAND GELADEN',60); m.keys('\r'); year_header(m.wait('DER JAHRESANFANG'),2)
-        m.keys('1'); migrated=m.wait('ZUFRIEDENHEIT'); m.snapshot('legacy-v4-land.png')
+        m.keys('1'); migrated=m.wait('ZUFRIEDENHEIT'); m.snapshot('legacy-v1-to-v5-land.png')
         # Labels changed; loans/arrears merge and savings start at zero.
-        for row in (7,9,11,16,17,18,19):
+        for row in (7,9,11):
             assert migrated.splitlines()[row]==old_land.splitlines()[row], (row,migrated,old_land)
         m.keys('\r'); m.wait('DER JAHRESANFANG'); save_slot(m,1)
         m.keys('L'); m.wait('SPIEL LADEN'); m.keys('1'); m.wait('BITTE BESTAETIGEN')
@@ -510,17 +600,24 @@ def legacy_load():
     renewed=disk_file(OUT/'ui-test.d64','k3-1-b','legacy-migrated')
     check_wire(renewed,SAVE_VERSION,SAVE_SIZE)
     check_migrated_players(old,renewed)
-    assert renewed[216]==60 and renewed[217]==1 and renewed[218:243]==bytes(25)
-    print('VICE legacy: genuine v1 210-byte save, v4 load, merged debt, unchanged assets/RNG, migration to245 bytes and reload: PASS',flush=True)
+    assert renewed[CAMPAIGN_OFFSET]==60 and renewed[CAMPAIGN_OFFSET+1]==1 and renewed[CAMPAIGN_OFFSET+2:-2]==bytes(25)
+    print('VICE legacy: genuine v1 210-byte save, v5 load, merged debt, unchanged assets/RNG, migration to257 bytes and reload: PASS',flush=True)
 
 def check_migrated_players(old,new):
     assert new[11:28]==old[11:28], 'Migration changed year, markets or RNG'
+    old_size=47 if old[4]>=4 else 45
+    old_building=16 if old[4]>=4 else 14
     for player in range(4):
-        before,after=28+45*player,28+PLAYER_SIZE*player
+        before,after=28+old_size*player,28+PLAYER_SIZE*player
         assert new[after:after+8]==old[before:before+8], 'Migration changed assets'
-        debt,arrears=struct.unpack_from('<HH',old,before+8)
-        assert struct.unpack_from('<IH',new,after+8)==(debt+arrears,0)
-        assert new[after+14:after+PLAYER_SIZE]==old[before+12:before+45], 'Migration changed history/buildings'
+        if old[4]>=4:
+            assert new[after+8:after+14]==old[before+8:before+14], 'Migration changed credit/savings'
+        else:
+            debt,arrears=struct.unpack_from('<HH',old,before+8)
+            assert struct.unpack_from('<IH',new,after+8)==(debt+arrears,0)
+        assert new[after+14:after+20]==old[before+old_building-2:before+old_building+4], 'Migration changed happiness/title/buildings'
+        assert new[after+20:after+23]==bytes(3), 'New buildings must start at zero'
+        assert new[after+23:after+PLAYER_SIZE]==old[before+old_building+4:before+old_size], 'Migration changed player/history'
 
 def legacy_v3_load():
     """Create and migrate a genuine 237-byte save with a nonzero v3 loan."""
@@ -534,7 +631,7 @@ def legacy_v3_load():
         m.keys('\r'); m.wait('BITTE BESTAETIGEN'); m.keys('J'); m.wait('WETTER:',45)
         m.keys('\r'); m.wait('DER JAHRESANFANG'); save_slot(m,1)
     finally: m.close()
-    image=OUT/'legacy-v3-to-v4.d64'; shutil.copyfile(OUT/'ui-test.d64',image)
+    image=OUT/'legacy-v3-to-v5.d64'; shutil.copyfile(OUT/'ui-test.d64',image)
     old=disk_file(image,'k3-1-a','legacy-v3-original')
     check_wire(old,3,237); assert struct.unpack_from('<H',old,36)[0]==200
     result=subprocess.run([str(VICE.with_name('c1541.exe')),'-attach',str(image),'-delete','kaiser iii',
@@ -547,14 +644,53 @@ def legacy_v3_load():
         m.wait('SPIELSTAND GELADEN',60); m.keys('\r'); year_header(m.wait('DER JAHRESANFANG'),2)
         m.keys('1'); text=m.wait('ZUFRIEDENHEIT')
         assert re.search(r'KREDIT\s+200\s+ANLAGE\s+0',text),text
-        m.snapshot('legacy-v3-to-v4-land.png'); m.keys('\r'); m.wait('DER JAHRESANFANG'); save_slot(m,1)
+        m.snapshot('legacy-v3-to-v5-land.png'); m.keys('\r'); m.wait('DER JAHRESANFANG'); save_slot(m,1)
         m.keys('L'); m.wait('SPIEL LADEN'); m.keys('1'); m.wait('BITTE BESTAETIGEN')
         m.keys('J'); m.wait('SPIELSTAND GELADEN',60); m.keys('\r'); year_header(m.wait('DER JAHRESANFANG'),2)
     finally: m.close()
     new=disk_file(OUT/'ui-test.d64','k3-1-b','legacy-v3-migrated')
     check_wire(new,SAVE_VERSION,SAVE_SIZE); check_migrated_players(old,new)
-    assert new[216:243]==old[208:235], 'Migration changed campaign or first election'
-    print('VICE legacy v3: genuine 237-byte loan save, v4 load/save/reload, 245-byte CRC, unchanged history/campaign: PASS',flush=True)
+    assert new[CAMPAIGN_OFFSET:-2]==old[208:235], 'Migration changed campaign or first election'
+    print('VICE legacy v3: genuine 237-byte loan save, v5 load/save/reload, 257-byte CRC, unchanged history/campaign: PASS',flush=True)
+
+def legacy_v4_load():
+    """Preserve a genuine v4 deposit, debt and granary while adding zero levels."""
+    assert LEGACY_V4_IMAGE.is_file(), f'Legacy v4 image missing: {LEGACY_V4_IMAGE}'
+    m=Monitor(image=LEGACY_V4_IMAGE)
+    try:
+        m.wait('NEUES SPIEL'); m.resource('Speed',1000)
+        m.keys('1'); m.wait('ANZAHL MENSCHLICHER SPIELER'); m.keys('\r'); m.wait('DER JAHRESANFANG')
+        m.keys('\r'); m.wait('SPIELERWECHSEL'); m.keys('\r'); m.wait('1 STEUERN')
+        m.keys('5'); m.wait('BAUVORHABEN'); m.keys('1'); m.wait('1 STEUERN')
+        m.keys('6'); m.wait('FINANZEN'); m.keys('1'); m.wait('KREDIT: + AUFNAHME')
+        m.keys('200\r'); m.wait('FINANZEN'); m.keys('2'); m.wait('ANLAGE: + EINZAHLEN')
+        m.keys('500\r'); m.wait('FINANZEN'); m.keys('Z'); m.wait('1 STEUERN')
+        m.keys('\r'); m.wait('BITTE BESTAETIGEN'); m.keys('J'); m.wait('WETTER:',45)
+        advance_report(m,1,'DER JAHRESANFANG'); save_slot(m,1)
+    finally: m.close()
+    image=OUT/'legacy-v4-to-v5.d64'; shutil.copyfile(OUT/'ui-test.d64',image)
+    old=disk_file(image,'k3-1-a','legacy-v4-original')
+    check_wire(old,4,245); assert struct.unpack_from('<IH',old,36)==(200,525) and old[44]==1
+    result=subprocess.run([str(VICE.with_name('c1541.exe')),'-attach',str(image),'-delete','kaiser iii',
+                           '-write',str(ROOT/'dist/kaiser3.prg'),'kaiser iii'],capture_output=True,text=True)
+    assert result.returncode==0, result.stdout+result.stderr
+    assert disk_file(image,'k3-1-a','legacy-v4-before-load')==old
+    m=Monitor(image=image)
+    try:
+        m.wait('NEUES SPIEL'); m.resource('Speed',1000); m.keys('2'); m.wait('SPIEL LADEN'); m.keys('1')
+        m.wait('SPIELSTAND GELADEN',60); m.keys('\r'); year_header(m.wait('DER JAHRESANFANG'),2)
+        m.keys('1'); text=m.wait('GEBAEUDE / STUFE')
+        assert re.search(r'KREDIT\s+200\s+ANLAGE\s+525',text),text
+        assert re.search(r'KORNSPEICHER\s+1\b',text),text
+        assert all(re.search(rf'{name}\s+0\b',text) for name in BUILDING_NAMES[4:]),text
+        m.snapshot('legacy-v4-to-v5-land.png'); m.keys('\r'); m.wait('DER JAHRESANFANG'); save_slot(m,1)
+        m.keys('L'); m.wait('SPIEL LADEN'); m.keys('1'); m.wait('BITTE BESTAETIGEN')
+        m.keys('J'); m.wait('SPIELSTAND GELADEN',60); m.keys('\r'); year_header(m.wait('DER JAHRESANFANG'),2)
+    finally: m.close()
+    new=disk_file(OUT/'ui-test.d64','k3-1-b','legacy-v4-migrated')
+    check_wire(new,SAVE_VERSION,SAVE_SIZE); check_migrated_players(old,new)
+    assert new[CAMPAIGN_OFFSET:-2]==old[216:243], 'Migration changed campaign or first election'
+    print('VICE legacy v4: genuine 245-byte deposit/credit/building save, v5 load/save/reload, 257-byte CRC, three zero buildings: PASS',flush=True)
 
 def screenshots():
     m=Monitor()
@@ -577,12 +713,14 @@ if __name__=='__main__':
         tax_input(); sys.exit(0)
     if '--finance-only' in sys.argv:
         finance_ui(); sys.exit(0)
+    if '--buildings-only' in sys.argv:
+        buildings_ui(); sys.exit(0)
     if '--screenshots' in sys.argv:
         screenshots(); sys.exit(0)
     if '--observer-only' in sys.argv:
         observer_court(); sys.exit(0)
     if '--legacy-only' in sys.argv:
-        legacy_load(); legacy_v3_load(); sys.exit(0)
+        legacy_load(); legacy_v3_load(); legacy_v4_load(); sys.exit(0)
     saved=OUT/'saved-test.d64'
     if '--after-smoke' not in sys.argv:
         if '--storage-only' in sys.argv: fixture()
@@ -600,8 +738,11 @@ if __name__=='__main__':
     disk_failure(full,False,'DISKETTE VOLL')
     if '--storage-only' not in sys.argv:
         finance_ui()
+        buildings_ui()
         observer_court()
         if LEGACY_IMAGE.is_file(): legacy_load()
         else: print(f'VICE legacy test skipped: set KAISER_LEGACY_IMAGE to an original v1 D64 ({LEGACY_IMAGE} missing)',flush=True)
         if LEGACY_V3_IMAGE.is_file(): legacy_v3_load()
         else: print(f'VICE v3 legacy test skipped: set KAISER_LEGACY_V3_IMAGE ({LEGACY_V3_IMAGE} missing)',flush=True)
+        if LEGACY_V4_IMAGE.is_file(): legacy_v4_load()
+        else: print(f'VICE v4 legacy test skipped: set KAISER_LEGACY_V4_IMAGE ({LEGACY_V4_IMAGE} missing)',flush=True)
