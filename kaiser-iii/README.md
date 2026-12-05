@@ -5,17 +5,18 @@ Fürsten über zwei Generationen 60 Jahre, handeln mit Getreide und Land und kon
 von fünf Kurfürsten. Bis zu vier Menschen wechseln sich am selben Gerät ab.
 Die übrigen Fürsten übernimmt der Computer mit drei verschiedenen Strategien.
 
-**Version 8 – zur Veröffentlichung vorbereitet:** Alle drei Jahre kannst du eine geheime
+**Version 8 – veröffentlicht am 5. Dezember 2026:** Alle drei Jahre kannst du eine geheime
 Intrige, einen Geleitschutz oder einen Boykott gegen ein anderes Land planen
 oder ausdrücklich nichts tun. Die drei aktiven Taktiken schlagen einander
 im Kreis; tatsächlicher Einsatz, Schaden und Erstattungen stehen im Bericht.
 Der geprüfte Buildstand und die lokalen Testnachweise stehen in
-[Abnahme](docs/ABNAHME.md). Die folgenden Regeln beschreiben diesen Stand;
-die Veröffentlichung wird getrennt bestätigt.
+[Abnahme](docs/ABNAHME.md). Die folgenden Regeln beschreiben den veröffentlichten Stand.
 
 ## Im Browser spielen
 
-Öffne [web/index.html](web/index.html) in einem aktuellen Browser. Die Partie
+Starte [Kaiser III online](https://onekoswork.com/spiele/kaiser-iii/).
+
+Für die Offline-Fassung öffne [web/index.html](web/index.html) in einem aktuellen Browser. Die Partie
 läuft offline und verwendet den gemeinsamen C-Regelquelltext mit 60 Jahren,
 Bankanlagen und sieben Gebäuden. Für neue Regeln muss auch die zugehörige
 WASM-Datei neu gebaut sein. Die C64-Artefakte und ihre jeweiligen Prüfungen sind
@@ -37,6 +38,8 @@ und Finanzregeln mit Geldanlage und Gebäudeverkauf. Dorf, Palast und Kirche
 ergänzen die vier bisherigen Gebäude.
 [D64-Diskette](dist/KaiserIII.d64), [einzelne PRG-Datei](dist/kaiser3.prg) und
 [SHA-256-Prüfsummen](dist/SHA256SUMS) stehen im Repository bereit.
+Die [Vorstellungsseite mit C64-Downloads](https://onekoswork.com/spiele/kaiser-iii/vorstellung.html#c64-downloads)
+bietet außerdem das Paket mit Anleitung und Bilder aus dem Spiel.
 
 1. Lade [GTK3VICE 3.10 für Windows](https://github.com/VICE-Team/svn-mirror/releases/download/3.10.0/GTK3VICE-3.10-win64.zip) herunter und entpacke es nach `tools/vice`, sodass `tools/vice/bin/x64sc.exe` vorhanden ist. Für eine vorhandene Installation kann `KAISER_VICE_DIR` auf ihren Hauptordner zeigen.
 2. Öffne [Kaiser III starten.cmd](Kaiser%20III%20starten.cmd). VICE startet einen PAL-C64 mit einer 1541. Die erste Ladephase läuft beschleunigt und danach gilt normale Geschwindigkeit.

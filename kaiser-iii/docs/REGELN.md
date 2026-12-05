@@ -1,5 +1,7 @@
 # Regeln und Rechenmodell, Version 8
 
+Veröffentlicht am 5. Dezember 2026; siehe [Abnahme](ABNAHME.md).
+
 Alle Regeln gelten gleichermaßen für Menschen und Computer. Die Konstanten und
 Formeln stehen zentral im [Regelkern](../src/rules.c) und in [game.h](../src/game.h).
 Ganzzahlige Division rundet ab; Saatgut, Kreditzinsen, Handelsgebühren und 120-Prozent-Rationen werden

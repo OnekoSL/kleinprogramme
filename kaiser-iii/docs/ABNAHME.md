@@ -1,6 +1,6 @@
 # Abnahme – Kaiser III
 
-## Version 8 vom 5. Dezember 2026 – zur Veröffentlichung vorbereitet
+## Version 8 – veröffentlicht am 5. Dezember 2026
 
 Version 8 ergänzt freiwillige geheime Aktionen in den Jahren 3, 6 bis 60:
 nichts tun oder Intrige, Geleitschutz und Boykott. Aktive Taktiken kosten 40 Taler;
@@ -8,10 +8,18 @@ je Ziel ist höchstens ein Treffer bis 80 Taler möglich. Mehrere überlegene
 Angreifer teilen keine feste Sitzplatzbevorzugung: die Priorität wechselt unter
 den drei Rivalen des jeweiligen Ziels, weitere überlegene Versuche werden
 erstattet. Die Wahl der KI mischt aktive Taktiken und nichts tun. Save-Version 8
-enthält 265 Bytes; Versionen 1–7 bleiben lesbar. Dieser geprüfte Stand ist zur
-Veröffentlichung vorbereitet. Die folgenden Nachweise stammen aus lokalen
-Prüfungen; die Veröffentlichung wird getrennt bestätigt. Die geprüften
+enthält 265 Bytes; Versionen 1–7 bleiben lesbar. Die folgenden Testnachweise
+stammen aus lokalen Prüfungen. Die geprüften
 v7-Quellen und Artefakte liegen unverändert unter `build/actions-v8/v7-baseline`.
+
+Die Veröffentlichung am **5. Dezember 2026** ist bestätigt: Der Release meldet
+`result.success=true` und `ONEKO_COMMITTED`; **61 HTTPS-Prüfungen** bestanden.
+Prüfdatei und Wartungsmodus wurden anschließend entfernt. Browserprüfungen der
+deutschen und englischen Downloadbuttons, des Gaststarts und des Aktionsdialogs
+zeigten keine Konsolenfehler. Der Quellstand
+`4777357c5fa125995770d72fd0bffbb3e2dc4e83` ist auf GitHub verfügbar.
+Die veröffentlichten C64-Dateien haben unverändert die unten dokumentierten
+PRG- und D64-Prüfsummen; für die Veröffentlichung war kein Neubau erforderlich.
 
 - Native und sim65-Regelprüfung: jeweils **20.349 Checks**, 200 vollständige KI-
   und 120 Vergleichspartien mit jeweils 60 Jahren. Zusätzlich bestehen

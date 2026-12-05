@@ -1,5 +1,9 @@
 # Entwicklung und reproduzierbarer Build
 
+Version 8 wurde am 5. Dezember 2026 veröffentlicht. Der veröffentlichte
+Quellstand ist `4777357c5fa125995770d72fd0bffbb3e2dc4e83`; Build- und
+Veröffentlichungsnachweise stehen in [Abnahme](ABNAHME.md).
+
 ## Werkzeugbasis
 
 - Lege [cc65](https://cc65.github.io/) unter `tools/cc65` ab, sodass `tools/cc65/bin/cl65.exe` und `tools/cc65/bin/sim65.exe` vorhanden sind. `KAISER_CC65_DIR` kann auf eine vorhandene Installation zeigen.
