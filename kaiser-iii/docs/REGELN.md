@@ -1,8 +1,8 @@
-# Regeln und Rechenmodell, Version 5
+# Regeln und Rechenmodell, Version 8
 
 Alle Regeln gelten gleichermaßen für Menschen und Computer. Die Konstanten und
 Formeln stehen zentral im [Regelkern](../src/rules.c) und in [game.h](../src/game.h).
-Ganzzahlige Division rundet ab; Saatgut, Kreditzinsen und Handelsgebühren werden
+Ganzzahlige Division rundet ab; Saatgut, Kreditzinsen, Handelsgebühren und 120-Prozent-Rationen werden
 aufgerundet. Werte werden an ihren angegebenen Grenzen begrenzt.
 
 ## Start und Grenzen
@@ -99,6 +99,53 @@ Verkaufen abgezogen. Übersteigt die Nachfrage das Spielerangebot um mehr als
 ein Viertel des Außenmarktangebots, steigt der Preis nächstes Jahr um eins.
 Bei entsprechendem Angebotsüberhang sinkt er um eins. Ansonsten bleibt er gleich.
 
+## Geheime Aktionen im Dreijahrestakt
+
+Aktionen sind freiwillig und nur in den Jahren 3, 6, 9 bis 60 möglich,
+also in genau 20 Phasen. Jedes Land wählt verdeckt eine Taktik und bei aktiver
+Taktik genau eines der drei anderen Länder. Außerhalb dieser Phasen,
+bei ungültiger Taktik oder ungültigem beziehungsweise eigenem Ziel normalisiert
+der Auftrag zu nichts tun ohne Ziel. Aufträge anderer Länder sind vorher unbekannt.
+
+| Taktik | Einsatz | Überlegen gegen |
+|---|---:|---|
+| 0: Nichts tun | 0 Taler | niemanden |
+| 1: Intrige | 40 Taler | Geleitschutz und nichts tun |
+| 2: Geleitschutz | 40 Taler | Boykott und nichts tun |
+| 3: Boykott | 40 Taler | Intrige und nichts tun |
+
+Die Auswertung erfolgt nach allen Ländern mit Ernte, Versorgung, Pflichtkosten,
+Bevölkerungsänderung und nötiger Schuldverwertung, aber vor den neuen
+Kurfürstenwerten und einer anstehenden Wahl. Zuerst werden alle aktiven Einsätze
+bezahlt. Hat ein Land weniger als 40 Taler in der Kasse, wird sein Versuch
+kostenlos abgesagt und seine Taktik bietet keine Abwehr. Ein Kredit wird dafür
+nicht aufgenommen. Alle Abwehrentscheidungen verwenden dann gleichzeitig die
+finanzierten Taktiken. Gleiche oder überlegene Taktiken des Ziels wehren den
+Angriff ab; ein finanziertes Manöver kann unabhängig von seinem eigenen Ziel
+alle Angreifer abwehren. Abgewehrte Versuche behalten ihre Einsatzkosten.
+
+Je Ziel trifft höchstens ein überlegener Angreifer. Die Priorität rotiert unter
+den drei Gegnern dieses Ziels: bei nullbasiertem Ziel `j` und `k = 0,1,2` gilt
+`i = (j + 1 + (k + Jahr / 3 - 1) % 3) % 4`.
+Weitere überlegene Angreifer desselben Ziels erhalten die 40 Taler zurück.
+Erst nach allen Erstattungen verursacht jeder zugeteilte Treffer
+`min(80, verbleibende Zielkasse)` Taler Schaden. Ein Erfolg kann deshalb
+null Schaden verursachen. Die Taler werden vernichtet, nicht übertragen.
+Ein Angriff verändert weder Korn noch Gebäude, Menschen oder Zufriedenheit direkt.
+
+Die letzten finanzierten Taktiken sind nach der Phase öffentlich und werden
+zwischen den Phasen nicht verändert. Aktuelle Pläne bleiben geheim. Der
+getrennte private Taktik-Zufallszustand wird je Phase genau einmal fortgeschrieben;
+er verändert die Zufallsfolge von Wetter, Ereignissen und Markt nicht.
+Öffentliche Ranglisten-Snapshots geben ihn nicht aus.
+
+`action_result` unterscheidet 0: nichts getan, 1: abgewehrt, 2: durchgesetzt,
+3: Zielobergrenze mit Erstattung und 4: zu wenig Kasse. Der Bericht weist nur
+den tatsächlich verbliebenen Einsatz sowie verursachten und erlittenen Schaden
+aus. Eigener Einsatz und eingehender Schaden zählen bereits zu `cost` und
+vermindern dadurch auch die Finanzbewertung. Die normale Vorschau enthält keine
+Aktionen und keine gegnerischen Pläne; die Oberfläche nennt diese Einschränkung.
+
 ## Aussaat, Wetter und Ernährung
 
 Freies Ackerland = Maximum aus 0 und Land abzüglich der von Gebäuden belegten
@@ -128,8 +175,8 @@ Ereignisjahre liegen unregelmäßig zwei oder drei Jahre auseinander. Jahr 1
 bleibt ruhig. Nach zwei Jahren wird mit 75 Prozent Wahrscheinlichkeit ein
 Ereignisjahr ausgelöst; spätestens nach drei Jahren sicher. Das ergibt etwa
 13 Ereignisjahre pro Generation. Das Wetter wechselt weiterhin jedes Jahr.
-In einem Ereignisjahr erhält jedes Land unabhängig eines von acht
-gleichwahrscheinlichen Ereignissen:
+In einem Ereignisjahr erhält jedes Land ein gewöhnliches oder ein
+gebäudeabhängiges Ereignis. Die acht gewöhnlichen Ereignisse bleiben erhalten:
 
 | Ereignis | Wirkung vor Versorgung und normalem Wachstum |
 |---|---|
@@ -142,14 +189,46 @@ gleichwahrscheinlichen Ereignissen:
 | Vorratsschädlinge | Verlust von `10 - 2 × Speicherstufe` Prozent des Korns nach der Ernte |
 | Schatzfund | +200 Taler |
 
+Die sieben zusätzlichen Ereignisse setzen ein bereits wirksames Gebäude voraus:
+
+| Ereignis | Voraussetzung | Wirkung vor Versorgung und normalem Wachstum |
+|---|---|---|
+| Rattenplage | Kornspeicher | −10 % Korn nach der Ernte, höchstens 600 Korn |
+| Mühlenbrand | Mühle | −10 % Ernte und 60 Taler je Mühlenstufe Reparaturkosten |
+| Marktkrise | Markthalle | 80 Taler Kosten je Markthallenstufe |
+| Hospitalüberlastung | Hospital und mindestens 1.000 Einwohner | 50 Taler Kosten je Hospitalstufe |
+| Pest | Dorf | Verlust von `3 - floor(Hospitalstufe / 2)` Prozent der Menschen; −2 Zufriedenheit |
+| Soziale Unruhen | Palast und Zufriedenheit unter 55 | 80 Taler Kosten je Palaststufe; −4 Zufriedenheit |
+| Inquisition / Hexenverfolgung | Kirche | −1 % Einwohner, höchstens 20 Menschen; −4 Zufriedenheit |
+
+Mindestens 100 Menschen bleiben erhalten. Es werden keine Gebäudestufen zerstört.
+Bei der Ereignisauswahl wird genau eine Zufallszahl `roll` je Land gezogen:
+`1 + roll % 15` bestimmt zunächst die Ereignisnummer. Die Nummern 9–15 gehören
+in der Gebäudereihenfolge zum Kornspeicher bis zur Kirche. Das Gebäudeereignis
+tritt nur ein, wenn `(roll >> 8) % 3 < Gebäudestufe` und seine weiteren
+Voraussetzungen erfüllt sind. Sonst wird es durch das gewöhnliche Ereignis
+`1 + (roll >> 16) % 8` ersetzt. Näherungsweise erhält jedes Gebäudeereignis
+damit je Ereignisjahr eine Chance von 1/45, 2/45 oder 3/45 bei Stufe 1, 2 oder 3.
+Es entstehen keine zusätzlichen Ereignisjahre. Ein Neubau erhöht das Risiko
+erst im Folgejahr; ein freiwilliger Verkauf senkt es sofort. Maßgeblich ist
+der Zustand nach Verkauf und Handel, vor dem Neubau.
+
+Rattenverluste zählen zum Lagerverlust; der Mühlenbrand reduziert bereits den
+Erntewert. Ereigniskosten und tatsächlich begrenzte Menschen-/Glücksänderungen
+werden separat erläutert, bleiben aber in den Gesamtsummen enthalten.
+
 Geld- und Kornobergrenzen bleiben wirksam. Der Bericht weist tatsächliche
 Gutschriften aus; Kosten bleiben auch dann Kosten, wenn sie den Kredit erhöhen. Neue Gebäude schützen erst im Folgejahr.
 
 Der normale Nahrungsbedarf beträgt ohne Dorf ein Korn je Einwohner. Mit einer
 bereits wirksamen Dorfstufe `d` gilt nach den Ereignissen:
-`Normalbedarf = floor(Einwohner × (100 - 5 × d) / 100)`.
-Die gewählte Ration verlangt anschließend abgerundete 80, 100 oder 120 Prozent
-dieses Normalbedarfs; ausgegeben wird höchstens der vorhandene Kornbestand.
+`Normalbedarf = floor(Einwohner × (100 - 8 × d) / 100)`.
+Die gewählte Ration verlangt anschließend abgerundete 80 oder exakt 100 Prozent
+dieses Normalbedarfs. Bei 120 Prozent wird aufgerundet:
+`Bedarf = floor((Normalbedarf × 120 + 99) / 100)`.
+Damit zählt eine vollständig ausgegebene 120-Prozent-Ration stets als 120 Prozent
+Versorgung. Beispielsweise benötigt Normalbedarf 1.001 nun 1.202 statt 1.201 Korn.
+Ausgegeben wird höchstens der vorhandene Kornbestand.
 `Versorgung = min(120, floor(ausgegebenes Korn × 100 / Normalbedarf))`.
 Eine vollständig ausgegebene 80-Prozent-Ration bleibt damit Unterversorgung;
 das Dorf verursacht keine scheinbare Versorgungslücke durch einen unveränderten
@@ -191,12 +270,13 @@ trägt den vollen Hofstaat und zieht eigene Hofereignisse.
 | Mühle | 220 × n² | 5 × n² | 20 | +15 Prozentpunkte Ertrag |
 | Markthalle | 260 × n² | 6 × n² | 15 | +65 Taler Einkommen |
 | Hospital | 180 × n² | 4 × n² | 10 | -1 Prozentpunkt Krankheitsverlust |
-| Dorf | 300 × n² | 6 × n² | 25 | -5 Prozentpunkte normaler Kornbedarf, +1 Prozentpunkt gesundes Wachstum |
+| Dorf | 300 × n² | 6 × n² | 25 | -8 Prozentpunkte normaler Kornbedarf, +0,5 Prozentpunkte gesundes Wachstum |
 | Palast | 600 × n² | 20 × n² | 30 | +5 zum Jahreswert des Reichsverwalters, höchstens 100 insgesamt |
 | Kirche | 240 × n² | 5 × n² | 15 | +1 Zufriedenheit jährlich, höchstens 100 insgesamt |
 
 Alle sieben Gebäude sind bis Stufe 3 ausbaubar. Bei Dorf Stufe 3 bleiben somit
-85 Prozent des gewöhnlichen Kornbedarfs; Palast Stufe 3 kostet jährlich
+76 Prozent des gewöhnlichen Kornbedarfs und höchstens 1,5 zusätzliche
+Prozentpunkte gesundes Wachstum; Palast Stufe 3 kostet jährlich
 180 Taler Unterhalt. Die Landfläche ist die Summe aller Stufen mal Landbedarf.
 
 Jede neue Stufe belegt sofort zusätzliches Land, das schon in diesem Jahr für
@@ -242,7 +322,12 @@ Andernfalls verursacht Zufriedenheit unter 40 einen Verlust von
 `Einwohner × (41 - Zufriedenheit) / 500 + 1`.
 Sonst gilt als Grundwachstum `floor(Einwohner × (2 + floor((Zufriedenheit - 40) / 20)) / 100)`,
 also 2–5 Prozent. Nur in diesem positiven Zweig addiert das Dorf je wirksamer
-Stufe einen Prozentpunkt zum Satz; danach wird erneut ganzzahlig abgerundet.
+Stufe einen halben Prozentpunkt zum Satz. Mit wirksamer Dorfstufe `d` wird
+`floor(Einwohner × (2 × floor(Zufriedenheit / 20) + d) / 200)` gerechnet;
+die halben Prozentpunkte werden erst nach der Multiplikation abgerundet.
+Beispielsweise wachsen 1.030 Einwohner bei 62 Zufriedenheit ohne Dorf um 30,
+mit Dorf Stufe 1 um 36 Menschen. Der ausgewiesene Dorfbeitrag beträgt deshalb
+sechs Menschen, obwohl ein halbes Prozent der Ausgangsbevölkerung 5,15 sind.
 Bei Unterversorgung unter 95 Prozent oder Zufriedenheit unter 40 gibt es keinen
 Dorfbonus gegen Abwanderung. Positives Wachstum entfällt bei überschrittenem
 Kreditlimit nach Kostenabrechnung. Es wird außerdem auf den freien Platz bis
@@ -301,19 +386,54 @@ entscheidet die Wahl.
 
 ## Computergegner
 
-Die KI berücksichtigt freies Ackerland sowohl für die erwartete Ernte als auch
-für ihren Landbedarf. Sie erhält ausschließlich `World`, ohne Zufallszustand und ohne aktuelle
-Aufträge. Sie wählt aus allen sieben Gebäuden höchstens drei bezahlbare,
-flächenmäßig mögliche Baukandidaten nach öffentlich bekannten Nutzenwerten aus.
-Zusätzlich vergleicht sie Geld behalten und, wenn sinnvoll, Land kaufen:
-höchstens fünf Kandidaten erhalten die vollständigen Vorschauen. Dorfbedarf und
-freie Ackerfläche werden je Entscheidung einmal berechnet. Bei hoher Kasse legt sie Geld an; bei niedriger
-Kasse hebt sie vorhandene Anlagen ab. Jeder Kandidat wird mit dem gemeinsamen
-Regelkern für normale Ernte und 70-Prozent-Ernte berechnet. Die Vorschau nimmt
-vollständigen Handel an; Marktknappheit bleibt ein Risiko wie für Menschen.
+Die KI erhält `World` ohne Ereignis-Zufallszustand und ohne aktuelle
+gegnerische Aufträge. Der darin enthaltene separate private Taktik-Zufallszustand
+dient ausschließlich der gemischten Aktionswahl. Alle drei Typen verwenden dieselbe Versorgung und
+Finanzplanung. Der Grundsteuersatz beträgt 22 plus zweimal die Kirchenstufe;
+unter 45 Zufriedenheit sinkt er um acht, über 55 steigt er um vier Punkte.
+Bei geringer Zufriedenheit und reichlich Korn nutzt jeder Typ die 120-Prozent-Ration.
+Das begrenzt unfinanzierbares Bevölkerungswachstum, ohne einem Typ Ressourcenboni
+zu geben. Eine Kornreserve von einem Viertel des Normalbedarfs und nötiges Saatgut
+werden eingeplant; fehlendes Saatgut wird auch bei rechnerisch hoher Ernte gekauft.
+Notfalls ist dafür ein Kredit innerhalb des regulären Limits möglich.
 
-Verwalter gewichten Reserven, Kaufleute Einkommen, Reformer Zufriedenheit und
-Wachstum stärker. Schulden, ein überschrittenes Kreditlimit und drohende Versorgungslücken geben
-Abzüge. Eine aus öffentlich bekanntem Jahr und Sitzplatz abgeleitete Variation
-löst gleiche Kandidatenbewertungen auf. Die KI liest keine künftigen Ereignisse
-und verwendet keine Ressourcenboni.
+Nach Handel und Tilgung prüft eine vollständige Vorschau mit 70-Prozent-Wetter
+die Versorgung und verbleibende Kasse. Bei Schulden oder unvollständiger
+Versorgung entfällt die Expansion. Ein Jahresunterhalt plus 200 Taler bleibt
+als Reserve. Land und alle sieben Gebäude konkurrieren anschließend nach
+Baukosten, zusätzlich belegtem Ackerland, marginalem Unterhalt und erwartetem
+Nutzen für höchstens acht verbleibende Jahre. Der Bau darf die Nahrung dieses
+Jahres auch durch den sofortigen Flächenverlust nicht gefährden. Unbekannte
+Marktknappheit und Ereignisse bleiben trotzdem Risiken.
+
+Ein Dorf kommt nur infrage, wenn nach seinem Flächenverbrauch selbst die
+70-Prozent-Ernte mindestens 110 Prozent des bisherigen Normalbedarfs deckt.
+Paläste werden in den letzten sechs Planungsjahren vor einer Wahl geprüft
+(Jahre 25–30 beziehungsweise 55–60); ihr Wahlbonus zählt nur anteilig für
+die tatsächlich verbleibenden Wirkungsjahre im Fünfjahresfenster. Im Wahljahr
+selbst entsteht kein fiktiver Palastbonus. Zusätzliche Baupunkte können einen
+Bau dennoch rechtfertigen, solange deren Grenze von 100 nicht erreicht ist.
+Auch Kirchen- und Reichsverwalterwerte werden an ihren Grenzen bewertet.
+
+Bei wirtschaftlich ähnlich guten Bauten bevorzugt der Verwalter Kornspeicher,
+der Kaufmann Markthallen und der Reformer Hospitäler beziehungsweise Kirchen.
+Der Zuschlag zum internen Bauwert beträgt für den Verwalter-Kornspeicher
+einen Punkt, für die genannten Vorlieben von Kaufmann und Reformer je fünf.
+Diese Punkte sind keine Kurfürstenpunkte und keine Ressourcenboni.
+Diese kleinen Präferenzen können die gemeinsamen Versorgungs- und Finanzgrenzen
+nicht überstimmen. Unbenötigtes Geld fließt in die Bankanlage; für Kornkäufe
+reserviertes Geld wird nicht vorher eingezahlt. Die KI liest keine künftigen
+Ereignisse und verwendet keine Ressourcenboni.
+
+In Aktionsjahren folgt eine weitere 70-Prozent-Vorschau des fertigen
+Wirtschaftsplans. Nur ohne Schulden, bei voller Versorgung und mindestens einem
+Jahresunterhalt plus 340 Talern Restkasse erwägt die KI eine aktive Taktik.
+Sie bevorzugt wirtschaftlich angreifbare, gut bewertete Rivalen. Die öffentliche
+vorherige Taktik beeinflusst eine gemischte Entscheidung: auch bei ausreichendem
+Geld bleibt nichts tun möglich. Nach einem zuvor passiven Gegner oder bei eigener
+führender Wertung handelt sie in etwa drei Vierteln, sonst in etwa der Hälfte
+der geeigneten Fälle. Gegen eine aktive vorherige Taktik bevorzugt sie in zwei
+Dritteln der Ziehungen den passenden Konter; andernfalls wählt sie eine der drei
+aktiven Taktiken. Diese Gewichte sind keine Kenntnis des aktuellen Auftrags.
+Der private Taktik-Zufallszustand verhindert, dass die Wahl ausschließlich aus
+den veröffentlichten Beständen und Vorjahrestaktiken abgelesen werden kann.

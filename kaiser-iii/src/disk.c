@@ -1,6 +1,5 @@
 #include "save.h"
 #include <cbm.h>
-#include <stdio.h>
 #include <string.h>
 
 static char filename[24],message[48];
@@ -35,7 +34,7 @@ U8 disk_read(const char *name, U8 *data, U16 size)
 {
     int n,extra;
     U8 err,byte;
-    sprintf(filename,"0:%s,s,r",name);
+    strcpy(filename,"0:"); strcat(filename,name); strcat(filename,",s,r");
     if(cbm_open(15,8,15,"")) { cbm_close(15); return IO_DEVICE; }
     if(cbm_open(2,8,2,filename)) { cbm_close(2); cbm_close(15); return IO_DEVICE; }
     err=device_status();
@@ -54,7 +53,7 @@ U8 disk_write(const char *name, const U8 *data, U16 size)
     U8 err;
     err=room_for(size);
     if(err) return err;
-    sprintf(filename,"0:%s,s,w",name);
+    strcpy(filename,"0:"); strcat(filename,name); strcat(filename,",s,w");
     if(cbm_open(15,8,15,"")) { cbm_close(15); return IO_DEVICE; }
     if(cbm_open(2,8,2,filename)) { cbm_close(2); cbm_close(15); return IO_DEVICE; }
     err=device_status();
@@ -72,7 +71,7 @@ U8 disk_write(const char *name, const U8 *data, U16 size)
 U8 disk_remove(const char *name)
 {
     U8 err;
-    sprintf(filename,"s0:%s",name);
+    strcpy(filename,"s0:"); strcat(filename,name);
     if(cbm_open(15,8,15,filename)) { cbm_close(15); return IO_DEVICE; }
     err=device_status(); cbm_close(15);
     return err;

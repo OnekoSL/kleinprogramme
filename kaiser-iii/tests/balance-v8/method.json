@@ -1,0 +1,46 @@
+{
+  "version": 8,
+  "status": "Independent frozen evaluation; no parameter tuning after outcomes",
+  "sampling_seed": 2026120808,
+  "seeds": 300,
+  "excluded_prior_seeds": 4050,
+  "training_seeds": 50,
+  "policy": "mixed-policy;40fee/80maxdamage;private action seed; per-target rotation among three rivals",
+  "source_provenance": "Approved functional sources from mixed-policy training snapshot; later C64-only compiler optimizations may be checked separately",
+  "compositions": {
+    "mixed": 36,
+    "duel": 18,
+    "homogeneous": 3
+  },
+  "counterfactual": "Only focal house always passes after normal economic planning; minus normal action policy",
+  "native_wasm_reference": "37d9c9b87a53e262fbf5b57cdeefb2639466d7c901f66d3e7e5cc9c641135ed0",
+  "files": {
+    "excluded-seeds.txt": "2a2ff80bae09e742ef70be79d3f84bf8162e3e0d8e33aa822ec08d9fc282ec3e",
+    "seeds.txt": "32fa74e5060cf5fe58504858bc85655f5a58bb93f0acfa0efcdde471a62de2fa",
+    "study-common.c": "eac91bfce1dbe20dc14b560d4e1dc3acbf5f0ea74d5e430b41a1815c440a4c6c",
+    "study.c": "94da28a77bd2fbef9a0aaf9a143980ddc525acbc435dcd957057834974d355f4",
+    "sources-v7/ai.c": "f70d20f826a4063c3a4c07265c7332bfac000a18d627d0a56fa0b373c9dbce29",
+    "sources-v7/game.h": "87e3a9449950e8ead852ed7863a5b66bb2bd151e373649c205efac94f7e63611",
+    "sources-v7/rules.c": "29dae84d7d7a9e629f3f43d53ac4a16accc3fe8a73a9816212cf43608d97670a",
+    "sources-v7/save.c": "a6f10312f8658421eb5bd40f3ad98d2731b6bc0428acb7f235bf2570fb980cdd",
+    "sources-v7/save.h": "4f8d44b285f08d1f5a7722c78314a22a582fd7126b935a65965734232c448b2c",
+    "sources-v8/ai.c": "4788d70cef286cade88a41bbfc5a078988ad372f8bd800870178bba33b04ba6b",
+    "sources-v8/game.h": "1e38a4f3a68401702c2e83ac516403f133512e7e5d5175179a2597281e067b3a",
+    "sources-v8/rules.c": "153266b1abd5b6deb13c9a9de12340d97228600257c8ed33f949af228894c8d1",
+    "sources-v8/save.c": "3b4bba940688e6fe07ccc899fba1a117bb9e284577f0ea3a3c2ac3adbadab637",
+    "sources-v8/save.h": "9b700632f9ed09485e41d767ba22875fc6c65efd9c294d9b8b1a6f96203b5fe5",
+    "sources-v8/scratch.h": "40bc3eb5712e942f32729fb023762a36d5f4e1fe22478a58a23a6404aa84a68e"
+  },
+  "expected_csv_sha256": {
+    "v7/buildings.csv": "c92f0d01ea99246092adb6ac81c5a21b976966ad1c324251f2cedb812b3a2295",
+    "v7/counterfactual.csv": "d7ae200f89eb0f1c3e0c7f8f3a8cd77b464cb09554abb15813b07dbc4e902158",
+    "v7/players.csv": "ba2058776d53fb88e9859ab1715f212b196ba27a2cd7285cca6575b5adf14044",
+    "v8/buildings.csv": "2e9cc4d5088cbe104a67347c619da5c659d588c23d2c5e013871fbbab2299503",
+    "v8/counterfactual.csv": "664c94c0de9b1b229d4eecd4272084f7fe5fa52b91b98931599450ac96a0f081",
+    "v8/players.csv": "332767b7cee9cf7472a487fa97369dfabc9ef75fda5117e42f29974d2ffa500f",
+    "v8-disabled/buildings.csv": "c92f0d01ea99246092adb6ac81c5a21b976966ad1c324251f2cedb812b3a2295",
+    "v8-disabled/counterfactual.csv": "d7ae200f89eb0f1c3e0c7f8f3a8cd77b464cb09554abb15813b07dbc4e902158",
+    "v8-disabled/players.csv": "9ab15d98f9616c57ba3fff83fc64e504a58bc7e36548b1b2dab9a1b9da44030d"
+  },
+  "expected_trace_sha256": "8e2b149ea065b231b7365797b253c44b485ddffc4c199c4a7afbc8dcb383f535"
+}

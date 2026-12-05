@@ -1,0 +1,52 @@
+Kaiser III – ursprünglicher Entwurf für direkte Spieleraktionen
+Stand: 5. Dezember 2026. Historischer Entwurf vor der lokalen Version 8.
+Die Umsetzung und verbindlichen Regeln stehen in REGELN.md. Der Entwurf
+bleibt als Ausgangspunkt erhalten; seine vorläufigen Angaben gelten nicht
+als aktuelle Abnahme oder Speichergrenze.
+
+Grundprinzip: Stein, Papier, Schere.
+
+Intrige schlägt Geleitschutz.
+Geleitschutz schlägt Handelsboykott.
+Handelsboykott schlägt Intrige.
+
+Die Intrige besticht zuständige Beamte; Geleitschutz hält Handelswege offen;
+der Boykott unterbricht die Geld- und Warenwege der Intriganten. Geleitschutz
+ist eine Wirtschaftstaktik, kein zusätzliches Armee- oder Kampfsystem.
+
+In einer Aktionsphase, beispielsweise alle drei Jahre, wählt jedes Haus
+verdeckt eine Taktik und einen Rivalen. Alle Aufträge werden gemeinsam
+aufgelöst. Die eigene Taktik dient zugleich als Abwehr, auch wenn man einen
+anderen Rivalen angreift. Überlegenheit lässt den Angriff wirken; Gleichstand
+oder Unterlegenheit wehren ihn ab. Es gibt keine automatische Rückattacke.
+
+Für einen ersten Prototyp sollten alle drei Taktiken dieselben Einsatzkosten
+und denselben begrenzten wirtschaftlichen Schaden haben. Vorläufiges Beispiel:
+40 Taler Einsatz, bis zu 80 Taler Schaden aus der nach Pflichtkosten noch
+vorhandenen Kasse. Diese Zahlen sind Vorschläge, keine getesteten Regeln.
+Keine neuen Schulden, kein Verlust von Korn, Land oder Gebäudestufen.
+Aussetzen bleibt möglich; das Haus hat dann keinen gewählten Konter.
+
+Pro Ziel und Aktionsphase wirkt höchstens ein erfolgreicher Angriff. Bei
+mehreren erfolgreichen Angreifern entscheidet ein jährlich rotierender
+Sitzvorrang; allein wegen dieser Zielobergrenze gestrichene Aufträge erhalten
+ihren Einsatz zurück. Ein regulär abgewehrter Angriff kostet seinen Einsatz.
+Damit können drei Gegner ein einzelnes Land nicht mehrfach im selben Jahr
+schädigen. Urheber, gewählte Taktiken und tatsächliche Folgen werden danach
+im Bericht sichtbar.
+
+Die KI erhält dieselben Möglichkeiten, Preise und Informationen. Sie darf
+keine bereits eingereichten geheimen Aufträge anderer Häuser auslesen.
+Gebäude könnten später einzelne Effekte maßvoll verstärken oder begrenzen;
+das Dreieck muss trotzdem entscheiden. Kein Gebäude soll universell schützen.
+Abwerben und freiwillige Nothilfe sind mögliche spätere Erweiterungen,
+keine zusätzlichen Ausnahmen im ersten Dreieck.
+
+Die zufälligen Gebäudeereignisse bleiben davon getrennt. Pest, Brände oder
+Hexenverfolgung werden nicht als frei auswählbare Angriffe freigeschaltet.
+
+Vor einer Umsetzung nötig: eigene Balanceprüfung mit mehreren Angreifern,
+Abwehr/Erstattung, gleichzeitiger Abrechnung, Menschen und KI sowie beiden
+Wahlfenstern. Auf dem C64 muss zunächst zusätzlicher Platz geschaffen werden;
+die lokale Version 7 hat nur 23 Bytes Reserve über dem 4-KB-Stackabstand.
+Für dieses System ist deshalb noch keine C64-Umsetzung zugesagt.

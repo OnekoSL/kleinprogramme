@@ -1,7 +1,8 @@
 #ifndef KAISER_SAVE_H
 #define KAISER_SAVE_H
 #include "game.h"
-#define SAVE_SIZE 257
+#define SAVE_SIZE 265
+#define BUILDING_SAVE_SIZE 257
 #define FINANCE_SAVE_SIZE 245
 #define DYNASTY_SAVE_SIZE 237
 #define LEGACY_SAVE_SIZE 210

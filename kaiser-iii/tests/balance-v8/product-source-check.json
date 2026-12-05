@@ -1,0 +1,7 @@
+{
+  "native_ai_preprocessed_tokens_equal": false,
+  "frozen_ai_sha256": "4788d70cef286cade88a41bbfc5a078988ad372f8bd800870178bba33b04ba6b",
+  "product_ai_sha256": "8ddc534e177b64d5bf80ee2761a934c408890b3ec73620ea85d68be8e6320299",
+  "tokens_equal_without_register_storage_hints": true,
+  "difference": "Only three added register storage-class hints in ai.c; no policy or rule change"
+}

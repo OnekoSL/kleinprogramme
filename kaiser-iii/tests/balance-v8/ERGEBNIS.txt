@@ -1,0 +1,22 @@
+Unabhängige v8-Prüfung:300neueSeeds,17.100Partien jev7/v8disabled/v8normal,
+43.200fokale Pass-Gegenproben, jeweils60Jahre. Keine Nachjustierung.
+
+Kronenanteile nach60Jahren, geteilte Kronen anteilig:
+Verwalter32,977%, Kaufmann33,403%, Reformer33,620%.
+Alle drei simultanen Typenunterschiede schließen0ein. Nach30Jahren bleibt
+der Kaufmann schwächer; keine Behauptung exaktgleicher Stärke.
+
+Fokales dauerhaftes Nichtstun gegenüber normaler Aktionspolitik:
+Gesamtwahlpunkte +0,555/+0,668/+0,601 (V/K/R), simultane95%-Intervalle
+[0,298;0,812]/[0,400;0,935]/[0,297;0,906].
+Kronengutschrift60 −0,028/−0,972/−0,569pp je Hausstart; sämtliche simultanen
+Intervalle umfassen0. Somit bewusst sinnvolle Passoption, aber kein gesicherter
+Kronenvorteil für dauerhaftes Pass oder die normale gemischte Aktionspolitik.
+
+Aktive Wahlquote ungefähr63%, tatsächliche Gebühren433–436Taler je60Jahre.
+Keine aktiven Vorschau-Gateverletzungen; Hunger und Pflichtverkäufe selten.
+Alle simultanen Sitzpaarintervalle enthalten0. v8 mit allen Aktionen aus ist
+wirtschaftlich bytegenau v7 (258.552.000Kontrollbytes jeVersion).
+
+Vollständiger Bericht und Methodik: BALANCEPRUEFUNG.txt und README.txt.
+Alles lokal; alte v7-Studie unverändert; keine Veröffentlichung oder Git-Push.

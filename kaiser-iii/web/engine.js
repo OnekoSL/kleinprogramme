@@ -5,9 +5,9 @@
   const wasm = commonJS ? require('./engine-data.js') : globalThis.KAISER_CORE_WASM;
   const YEARS = 60;
   const PLAYERS = 4;
-  const SAVE_SIZE = 257;
+  const SAVE_SIZE = 265;
   const PLAYER_WIDTH = 25;
-  const PACKED_WIDTH = 80;
+  const PACKED_WIDTH = 96;
   const BUILDING_LAND = Object.freeze([10, 20, 15, 10, 25, 30, 15]);
   let compiled;
 
@@ -34,7 +34,9 @@
       checkedInteger(order.land, -32768, 32767),
       checkedInteger(order.loan, -32768, 32767),
       checkedInteger(order.deposit ?? 0, -32768, 32767),
-      checkedInteger(order.sell ?? 0, 0, 255)
+      checkedInteger(order.sell ?? 0, 0, 255),
+      checkedInteger(order.tactic ?? 0, 0, 255),
+      checkedInteger(order.target ?? 255, 0, 255)
     ];
   }
 
@@ -46,7 +48,7 @@
     const who = (index) => checkedIndex(index, PLAYERS);
 
     function readOrder() {
-      return { tax: read(0), ration: read(1), build: read(2), grain: read(3), land: read(4), loan: read(5), deposit: read(6), sell: read(7) };
+      return { tax: read(0), ration: read(1), build: read(2), grain: read(3), land: read(4), loan: read(5), deposit: read(6), sell: read(7), tactic: read(8), target: read(9) };
     }
 
     function readPlayer() {
@@ -71,7 +73,9 @@
         creditInterest: item(27), savingsInterest: item(28), sold: item(29), saleIncome: item(30),
         forcedSavings: item(31), forcedBuildings: range(start + 32, 7), forcedGrain: item(39), forcedLand: item(40),
         forcedIncome: item(41), repaid: item(42), loan: item(43), deposit: item(44),
-        normalNeed: item(45), villageFood: item(46), villagePeople: item(47), churchHappy: item(48), palacePoints: item(49)
+        normalNeed: item(45), villageFood: item(46), villagePeople: item(47), churchHappy: item(48), palacePoints: item(49),
+        tactic: item(50), target: item(51), actionResult: item(52), actionCost: item(53),
+        actionDamage: item(54), actionLoss: item(55), actionAttacker: item(56)
       };
     }
 
@@ -83,6 +87,7 @@
     function world() {
       bindings.campaign();
       const campaignYears = read(0), lastEventYear = read(1), emperorMask = read(2);
+      const lastTactic = range(25, 4);
       const firstElection = read(3) ? { ...readElection(4), totals: range(21, 4) } : null;
       bindings.market();
       const price = range(0, 2);
@@ -94,7 +99,7 @@
       });
       const year = bindings.year();
       return { year, campaignYears, generation: Math.min(year, campaignYears) <= 30 ? 1 : 2,
-        lastEventYear, emperorMask, firstElection, player, price, supply, demand };
+        lastEventYear, emperorMask, firstElection, lastTactic, player, price, supply, demand };
     }
 
     function defaultOrder() {
@@ -152,7 +157,7 @@
       let decoded;
       try { decoded = decodeBase64(text); }
       catch { return false; }
-      if (({1:210, 2:210, 3:237, 4:245, 5:SAVE_SIZE})[decoded[4]] !== decoded.length || (decoded[5] | (decoded[6] << 8)) !== decoded.length) return false;
+      if (({1:210, 2:210, 3:237, 4:245, 5:257, 6:257, 7:257, 8:SAVE_SIZE})[decoded[4]] !== decoded.length || (decoded[5] | (decoded[6] << 8)) !== decoded.length) return false;
       saveBytes.fill(0);
       saveBytes.set(decoded);
       return bindings.load() === 0;

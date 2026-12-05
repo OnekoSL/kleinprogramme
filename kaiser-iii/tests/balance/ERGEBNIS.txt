@@ -1,0 +1,33 @@
+Kaiser III v6 – Ergebnis des eingefrorenen FinalSnapshot3
+5. Dezember 2026; ausschließlich lokale Untersuchung.
+
+Auf 300 unabhängigen neuen Seeds (10.800 gemischte Partien, 14.400 Starts je Typ)
+beträgt der Anteil aller Kronen nach 60 Jahren:
+Verwalter 37,53% [36,36;38,75], Kaufmann 30,64% [29,61;31,65],
+Reformer 31,83% [30,67;32,99]. Geteilte Kronen zählen anteilig.
+
+Der Verwalter behält einen bestätigten Restvorteil: gegenüber Kaufmann
+6,89 Prozentpunkte, simultanes 95%-CI [4,63;9,15], gegenüber Reformer
+5,70 Punkte [3,16;8,24]. Kaufmann und Reformer unterscheiden sich nicht
+eindeutig. Die Gesamtwertung liegt für alle Typen nahe 718–720 von 1.000 Punkten.
+
+Die gemeinsame Wirtschaftsplanung beseitigt die frühere verbreitete
+Unterversorgung weitgehend: nur etwa 0,02–0,03 Hungerjahre pro 60 Jahre im
+unabhängigen Lauf. Auf identischen alten Seeds sinkt die Zahl gegenüber v5 um
+19,90 / 13,79 / 17,92 Jahre (Verwalter/Kaufmann/Reformer). Zwangsverkäufe werden
+ebenfalls selten. Diese Verbesserung betrifft das Paket aus Regeln und KI;
+sie wird nicht allein dem 120%-Rundungsfix zugeschrieben.
+
+Gebäude-Gegenproben zeigen einen verbleibenden Zielkonflikt. Ohne Dorf steigt
+die Kronengutschrift nach 60 Jahren je fokalem Hausstart um etwa 5,0–5,7
+Prozentpunkte, obwohl dann etwa 700–712 Einwohner fehlen. Hunger ändert sich
+dabei nicht. Dorfplanung ist jetzt sicherer, aber noch nicht insgesamt
+wahlförderlich. Palast und Kirche verbessern den Wahlerfolg dieser KI deutlich.
+Erster Bau: Dorf meist Jahr 36, Kirche Jahr 9–10, Palast Jahr 55–60.
+
+Es wurden 34.200 Baseline-Partien und 129.600 fokale Gegenproben ausgeführt.
+95%-Intervalle beruhen auf 10.000 Bootstrapziehungen vollständiger Seedblöcke.
+Vorher-/Nachherdaten sind gepaart; Typen und Sitze sind exakt ausgeglichen.
+Alle 5.184.000 neutralen KI-Auftragsvergleiche stimmen feldweise überein.
+Quellhashes, Seedlisten und reproduzierbarer Code liegen in diesem Verzeichnis.
+Große Rohdaten und Grafiken bleiben unter build/ und werden nicht versioniert.

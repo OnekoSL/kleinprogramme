@@ -1,4 +1,5 @@
 #include "save.h"
+#include "scratch.h"
 #include <string.h>
 
 /* Explicit little-endian wire encoding. No compiler padding or pointers. */
@@ -42,6 +43,8 @@ void encode_save(const Game *g, U32 generation, U8 *data)
     for(i=0;i<PLAYERS;++i) put8(g->world.first_election.votes[i]);
     put8(g->world.first_election.candidates); put8(g->world.first_election.winners); put8(g->world.first_election.runoff);
     for(i=0;i<PLAYERS;++i) put16(g->world.first_totals[i]);
+    for(i=0;i<PLAYERS;++i) put8(g->world.last_tactic[i]);
+    put32(g->world.action_seed);
     put16(checksum(data,SAVE_SIZE-2));
 }
 U8 decode_save(const U8 *data, Game *g, U32 *generation)
@@ -52,7 +55,7 @@ U8 decode_save(const U8 *data, Game *g, U32 *generation)
     if(data[0]!=0x4b || data[1]!=0x33 || data[2]!=0x53 || data[3]!=0x56) return IO_CORRUPT;
     if(data[4]<1 || data[4]>SAVE_VERSION) return IO_VERSION;
     size=(U16)data[5]|((U16)data[6]<<8);
-    if(size!=(data[4]==5 ? SAVE_SIZE : (data[4]==4 ? FINANCE_SAVE_SIZE : (data[4]==3 ? DYNASTY_SAVE_SIZE : LEGACY_SAVE_SIZE)))) return IO_CORRUPT;
+    if(size!=(data[4]>=8 ? SAVE_SIZE : (data[4]>=5 ? BUILDING_SAVE_SIZE : (data[4]==4 ? FINANCE_SAVE_SIZE : (data[4]==3 ? DYNASTY_SAVE_SIZE : LEGACY_SAVE_SIZE))))) return IO_CORRUPT;
     crc=(U16)data[size-2]|((U16)data[size-1]<<8);
     if(checksum(data,size-2)!=crc) return IO_CORRUPT;
     cursor=(U8 *)data+5;
@@ -82,16 +85,25 @@ U8 decode_save(const U8 *data, Game *g, U32 *generation)
         for(i=0;i<PLAYERS;++i) g->world.first_election.votes[i]=get8();
         g->world.first_election.candidates=get8(); g->world.first_election.winners=get8(); g->world.first_election.runoff=get8();
         for(i=0;i<PLAYERS;++i) g->world.first_totals[i]=get16();
+        if(data[4]>=8) for(i=0;i<PLAYERS;++i) g->world.last_tactic[i]=get8();
+        if(data[4]>=8) g->world.action_seed=get32();
     } else {
         if(g->world.year<1 || g->world.year>31) return IO_CORRUPT;
         g->world.campaign_years=g->world.year==31 ? ELECTION_INTERVAL : YEARS;
         g->world.last_event_year=g->world.year-1;
     }
+    if(data[4]<8) g->world.action_seed=tactic_seed(g->rng);
     return valid_game(g) ? IO_OK : IO_CORRUPT;
 }
 
+#ifdef __C64__
+KaiserScratch kaiser_scratch;
+#define buffer kaiser_scratch.saving.buffer
+#define loaded kaiser_scratch.saving.loaded
+#else
 static U8 buffer[SAVE_SIZE];
 static Game loaded;
+#endif
 static char names[2][7] = {"k3-1-a","k3-1-b"};
 static U8 status[2];
 static U32 generation[2];
@@ -101,6 +113,11 @@ static U8 read_save_file(const char *name)
     U16 size=SAVE_SIZE;
     memset(buffer,0,SAVE_SIZE);
     err=disk_read(name,buffer,SAVE_SIZE);
+    if(err==IO_CORRUPT) {
+        memset(buffer,0,SAVE_SIZE);
+        size=BUILDING_SAVE_SIZE;
+        err=disk_read(name,buffer,size);
+    }
     if(err==IO_CORRUPT) {
         memset(buffer,0,SAVE_SIZE);
         size=FINANCE_SAVE_SIZE;

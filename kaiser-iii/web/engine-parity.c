@@ -47,6 +47,7 @@ static void dump_order(const Order *order)
     word(order->tax); word(order->ration); word(order->build);
     word((U16)order->grain); word((U16)order->land); word((U16)order->loan);
     word((U16)order->deposit); word(order->sell);
+    word(order->tactic); word(order->target);
     puts("");
 }
 
@@ -68,6 +69,8 @@ static void dump_report(const Report *report)
     word((U16)report->loan); word((U16)report->deposit);
     word(report->normal_need); word(report->village_food); word(report->village_people);
     word(report->church_happy); word(report->palace_points);
+    word(report->tactic); word(report->target); word(report->action_result);
+    word(report->action_cost); word(report->action_damage); word(report->action_loss); word(report->action_attacker);
     puts("");
 }
 
@@ -89,6 +92,7 @@ static void campaign(U8 humans, U32 seed)
                 input.loan = year % 4 ? -160 : 950;
                 input.deposit = year % 3 ? 250 : -400;
                 input.sell = year % 7 ? 0 : (year + i) % BUILDINGS + 1;
+                input.tactic = (year + i) % 4; input.target = (i + 1) % PLAYERS;
                 normalize_order(&game.world, i, &input, &orders[i]);
             } else {
                 ai_order(&game.world, i, &orders[i]);

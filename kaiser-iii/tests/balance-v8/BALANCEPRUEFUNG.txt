@@ -1,0 +1,140 @@
+KAISER III v8 — VERDECKTE AKTIONEN: UNABHÄNGIGE 60-JAHRE-PRÜFUNG
+
+ERGEBNIS
+Die Nachfolgewahl nach 60 Jahren liegt für alle drei KI-Typen nahe einem Drittel der Kronen.
+Keiner ihrer drei paarweisen Unterschiede ist mit den simultanen Intervallen gesichert.
+Das bedeutet keinen Beweis exakt gleicher Stärke. Nach 30 Jahren bleibt der Kaufmann schwächer.
+Dauerhaftes Nichtstun bleibt eine sinnvolle Option: Es bringt dem fokalen Haus etwa 0,6 zusätzliche
+Gesamtwahlpunkte. Ein verlässlicher Kronenvorteil ist weder für diese Pass-Strategie noch für
+die normale gemischte Aktionspolitik nachgewiesen. Die entsprechenden Intervalle enthalten null.
+
+GEPRÜFTE LOKALE REGELN UND KI
+Alle drei Jahre wählen die Häuser gleichzeitig und verdeckt: Nichts tun (0 Taler), Intrige,
+Geleitschutz oder Handelsboykott (je 40 Taler). Intrige schlägt Geleitschutz, Geleitschutz schlägt
+Handelsboykott, Handelsboykott schlägt Intrige; jede aktive Taktik schlägt Nichtstun und verteidigt.
+Erst nach Jahreskosten und Pflichtverwertung werden alle finanzierbaren Gebühren bezahlt.
+Unter 40 Talern Kasse entfällt die Aktion einschließlich Abwehr. Pro Ziel wirkt höchstens ein
+überlegener Angriff; der Vorrang wechselt unter dessen drei Gegnern. Weitere überlegene Angriffe
+erhalten 40 Taler zurück und behalten ihre Abwehr. Erst danach wird höchstens 80 Taler Restkasse
+je Ziel vernichtet. Kein Transfer an den Angreifer, keine neuen Schulden und kein Gebäudeverlust.
+Die KI verwendet ausschließlich den öffentlichen bisherigen Zustand und eine private Zufallsquelle.
+Budget-, Versorgungs- und Schuldengates gehen vor. Bei geeignetem Ziel handelt sie mit 50 %,
+beziehungsweise 75 %, wenn das Ziel zuvor aussetzte oder die eigene Wertung führt. Die aktive
+Taktik kontert zu zwei Dritteln die letzte bekannte Zieltaktik; andernfalls wird gemischt.
+Die private Aktionsquelle wird aus öffentlichen Ranglisten-Snapshots entfernt; keine Vorschau
+aktueller Gegneraufträge. Die Browser-Vorschau bleibt ausdrücklich rein wirtschaftlich.
+
+UNABHÄNGIGE NEUE SEEDS
+300 neue Seeds, disjunkt zu allen 4.050 früheren Prüf- und Trainingsseeds. Je Seed 36 gemischte,
+18 Zweiertyp- und drei homogene Aufstellungen, jeweils volle 60 Jahre. Im gemischten Turnier
+hat jeder Typ 14.400 Starts und gleich viele Starts je Sitz. Geteilte Kronen zählen anteilig.
+Typ | Anteil aller Kronen J30 % | Anteil aller Kronen J60 % | Gesamtwahlpunkte (max. 1.000)
+Verwalter | 34,65 [33,87; 35,45] | 32,98 [32,16; 33,79] | 731,04 [729,91; 732,04]
+Kaufmann | 31,21 [30,05; 32,36] | 33,40 [32,24; 34,59] | 729,97 [728,78; 731,02]
+Reformer | 34,14 [33,09; 35,19] | 33,62 [32,35; 34,91] | 730,91 [729,76; 731,93]
+
+PAARWEISE TYPENUNTERSCHIEDE
+Anteile aller Kronen in Prozentpunkten; 95%-Intervalle, zusätzlich simultan über alle drei Paare je Wahl.
+Wahl nach 30 Jahren:
+Verwalter minus Kaufmann: 3,434 [1,779; 5,156]; simultan [1,460; 5,408]
+Verwalter minus Reformer: 0,511 [-0,946; 1,972]; simultan [-1,244; 2,265]
+Kaufmann minus Reformer: -2,923 [-4,978; -0,870]; simultan [-5,372; -0,473]
+Wahl nach 60 Jahren:
+Verwalter minus Kaufmann: -0,426 [-2,019; 1,120]; simultan [-2,260; 1,408]
+Verwalter minus Reformer: -0,644 [-2,445; 1,097]; simultan [-2,763; 1,476]
+Kaufmann minus Reformer: -0,218 [-2,537; 2,088]; simultan [-2,963; 2,528]
+
+FOKALE PASS-GEGENPROBE
+43.200 zusätzliche Partien auf denselben 300 neuen Seeds. Jeweils nur ein Haus setzt nach seiner
+normalen Wirtschaftsplanung immer aus; die drei anderen behalten ihre KI. Kein Geldausgleich.
+Differenzrichtung: dauerhaftes PASS minus normale Aktionspolitik. Positive Punkte begünstigen Pass.
+Das Wahldelta ist anteilige Kronengutschrift je Hausstart, nicht Anteil aller Kronen (kein Faktor 4/3).
+Typ | Änderung Gesamtwahlpunkte | simultanes Punkteintervall | Kronengutschrift J60 pp | simultanes Kronenintervall
+Verwalter | 0,555 [0,341; 0,784] | [0,298; 0,812] | -0,028 [-1,062; 1,035] | [-1,274; 1,219]
+Kaufmann | 0,668 [0,448; 0,907] | [0,400; 0,935] | -0,972 [-2,163; 0,198] | [-2,402; 0,458]
+Reformer | 0,601 [0,350; 0,874] | [0,297; 0,906] | -0,569 [-1,705; 0,573] | [-1,936; 0,797]
+Die Punkteverbesserung durch Pass ist klein im Verhältnis zu rund 730 Gesamtpunkten. Sie
+garantiert keine Krone: Mehrere relative Kurfürstenwertungen entscheiden, nicht nur die Summe.
+Alle drei simultanen Kronenintervalle umfassen null. Keine behauptete Überlegenheit einer Option.
+
+AKTIONSNUTZUNG UND TATSÄCHLICHE FOLGEN
+Je Haus 20 Aktionsphasen. Die Taktikanteile beziehen sich auf alle Phasen, einschließlich Nichtstun.
+Typ | Nichts/Intrige/Geleitschutz/Boykott % | aktive Wahl % | echte Gebühren je 60 Jahre | Schaden ausgehend/eingehend
+Verwalter | 37.15/20.87/20.95/21.04 | 62.85 | 435,85 [432,09; 439,66] | 402,91 [398,35; 407,47]/405,67 [400,69; 410,61]
+Kaufmann | 37.23/20.84/20.76/21.17 | 62.77 | 433,71 [429,85; 437,57] | 399,36 [394,06; 404,69]/399,75 [394,31; 405,12]
+Reformer | 37.43/20.82/20.76/20.99 | 62.57 | 432,87 [428,74; 436,95] | 398,98 [393,37; 404,56]/395,83 [390,51; 401,23]
+Angerichteter Schaden ist kein Einkommen. Die Gebühr entfällt nur bei Pass, fehlender Finanzierung
+oder Erstattung wegen der Zielobergrenze; auch ein abgewehrter Angriff kostet 40 Taler.
+Typ | Phasen | pass / abgewehrt / durchgesetzt / Zielobergrenze / nicht finanzierbar
+Verwalter | 288000 | 106982 / 84272 / 72634 / 23918 / 194
+Kaufmann | 288000 | 107212 / 84137 / 71997 / 24473 / 181
+Reformer | 288000 | 107807 / 83860 / 71972 / 24158 / 203
+Nicht finanzierbar nach den realen Jahresfolgen: 578 von 864000 Hausphasen (0.067 %).
+Durchgesetzt bezeichnet den Vorrang eines überlegenen Angriffs; bei leerer Zielkasse kann sein
+tatsächlicher Schaden null sein. Alle Geldzahlen stammen aus den ausgeführten Berichten.
+Aktive Wahlquote in Generation 1 / 2 und Angriff auf einen punktbesten Rivalen:
+Verwalter: 63.49 / 62.21 %; Führende unter Rivalen 93.90 %.
+Kaufmann: 63.42 / 62.13 %; Führende unter Rivalen 94.00 %.
+Reformer: 62.92 / 62.22 %; Führende unter Rivalen 94.07 %.
+Führende Rivalen sind Häuser mit der höchsten Gesamtwertung unter den drei Gegnern zu
+Jahresbeginn; Gleichstände zählen mit. Es gab keine aktive Wahl mit verletztem Vorschau-Gate:
+Kredit=0, Versorgung mindestens 100 % und Kasse mindestens Unterhalt +300+40 bei 70%-Ernte.
+Das ist eine Prognosekontrolle, keine Garantie gegen spätere Ereignisse oder Marktrationierung.
+
+VERSORGUNG, SCHULDEN UND ZWANGSVERKÄUFE
+Typ | Hungerjahre je 60 Jahre | mindestens einmal Hunger % | zwangsverkaufte Gebäudestufen | Kredit Jahr60
+Verwalter | 0,0319 [0,0063; 0,0673] | 0,646 [0,222; 1,167] | 0,0025 [0,0000; 0,0075] | 13,56 [6,99; 21,52]
+Kaufmann | 0,0306 [0,0054; 0,0657] | 0,618 [0,215; 1,132] | 0,0025 [0,0000; 0,0075] | 11,77 [5,78; 18,96]
+Reformer | 0,0299 [0,0049; 0,0647] | 0,625 [0,250; 1,062] | 0,0025 [0,0000; 0,0075] | 13,00 [6,69; 20,73]
+Hunger: Versorgung unter 95 %. Verwertung zählt Gebäudestufen, nicht Ereignisse. In diesen
+Läufen blieb am Jahresende kein Kredit über dem Limit. Das beweist keine allgemeine Unmöglichkeit.
+Gepaarter v8-minus-v7-Vergleich auf genau denselben neuen Seeds:
+Typ | Änderung Kronenanteil60 pp | Änderung Gesamtwahlpunkte | Änderung Hungerjahre | Änderung verkaufte Stufen
+Verwalter | -1,07 [-1,95; -0,18] | -2,54 [-2,92; -2,17] | -0,0003 [-0,0124; 0,0145] | 0,0000 [-0,0025; 0,0025]
+Kaufmann | 0,64 [-0,42; 1,71] | -3,04 [-3,42; -2,66] | 0,0037 [-0,0067; 0,0181] | 0,0000 [-0,0025; 0,0025]
+Reformer | 0,44 [-0,92; 1,81] | -2,73 [-3,14; -2,31] | 0,0012 [-0,0113; 0,0162] | 0,0000 [-0,0025; 0,0025]
+Die Gebühren und Schäden senken die Gesamtwahlpunkte gegenüber v7 um etwa 2,5 bis 3 Punkte.
+Die Hunger- und Verwertungsänderungen schließen null ein; die absoluten Häufigkeiten bleiben klein.
+
+DIREKTE ZWEI-GEGEN-ZWEI-VERGLEICHE
+Je Paar 1.800 Spiele, alle sechs 2+2-Anordnungen. Kronengutschrift beider Häuser eines Typs zusammen, Referenz 50 %.
+Verwalter gegen Kaufmann: Anteil Verwalter J30 53,23 [51,68; 54,86] %, J60 51,28 [49,81; 52,81] %.
+Verwalter gegen Reformer: Anteil Verwalter J30 50,39 [49,14; 51,67] %, J60 49,39 [47,81; 50,97] %.
+Kaufmann gegen Reformer: Anteil Kaufmann J30 47,06 [45,29; 48,80] %, J60 49,44 [47,56; 51,31] %.
+
+SITZKONTROLLE UND WIRTSCHAFTLICHE KONTROLLE
+Alle sechs Sitzpaar-Unterschiede wurden je Wahl in gemischten und homogenen Partien simultan
+geprüft. Alle Intervalle enthalten null; kein bestätigter Sitzvorteil, kein Beweis exakter Gleichheit.
+Mit allen Aktionen ausgeschaltet stimmt v8 exakt mit v7 überein: je Version 258.552.000 normalisierte
+Savebytes nach jedem einzelnen Jahr, sämtliche bisherigen 57 Spielerdatenspalten und die
+Gebäudedaten. Ausgelassen sind ausschließlich Version/Länge, neue Taktikhistorie/private Quelle
+und Prüfsumme. So werden vollständige wirtschaftliche Pfade statt nur Endmittelwerte verglichen.
+
+METHODIK UND GRENZEN
+Parameter wurden ausschließlich vor diesem Prüflauf auf 50 separaten Trainingsseeds festgelegt.
+Die 300 neuen Seeds: Python Random(2026120808), Werte aus1..2^32−1, Zurückweisung der4.050
+früheren Seeds und Duplikate. Nach Sichtung dieser Ergebnisse erfolgte keine Nachjustierung.
+Je Seed alle57Aufstellungen. Das gemischte Turnier hat36Anordnungen mit jedem Typ mindestens
+einmal:48Starts je Typ/Seed,12je Sitz. 10.000 Bootstrapziehungen kompletter300Seedblöcke
+(NumPy-Seed2026120809) behalten Korrelationen zwischen Häusern, Aufstellungen und Gegenproben.
+Punktweise95%-Intervalle; simultane Intervalle je Familie von3Typenkontrasten oder3Passkontrasten
+und je6Sitzkontrasten. Wahlen werden getrennt ausgewertet. Keine vorab festgelegte Äquivalenzgrenze.
+Die Gegenprobe misst diese KI-Politik einschließlich späterer Reaktionen. Wirtschaft, Zielwahl und
+öffentliche Historie verändern sich gemeinsam. Nach einer anderen ersten Kaiserwahl kann auch
+die Ereigniszufallsfolge abweichen. Es ist kein Experiment mit festgehaltenen Folgeereignissen.
+Menschliche Strategien, andere Spielerzahlen und optimale Ausnutzung werden dadurch nicht bewiesen.
+51.300 Baselines (v7, v8, v8ohneAktionen) plus43.200Gegenproben =94.500 volle60-Jahre-Partien.
+Quellen sind eingefroren; spätere semantikgleiche C64-Compileroptimierungen ändern die Politik nicht.
+Große Rohdaten bleiben unter build/actions-v8/final. tests/balance-v8 enthält eingefrorene Cores,
+Seeds, Studiencode, Reproduktionsanleitung und diesen Bericht. Historische v7-Daten unverändert.
+
+Eingefrorene v8-Quellen:
+sources-v8/ai.c: 4788d70cef286cade88a41bbfc5a078988ad372f8bd800870178bba33b04ba6b
+sources-v8/game.h: 1e38a4f3a68401702c2e83ac516403f133512e7e5d5175179a2597281e067b3a
+sources-v8/rules.c: 153266b1abd5b6deb13c9a9de12340d97228600257c8ed33f949af228894c8d1
+sources-v8/save.c: 3b4bba940688e6fe07ccc899fba1a117bb9e284577f0ea3a3c2ac3adbadab637
+sources-v8/save.h: 9b700632f9ed09485e41d767ba22875fc6c65efd9c294d9b8b1a6f96203b5fe5
+sources-v8/scratch.h: 40bc3eb5712e942f32729fb023762a36d5f4e1fe22478a58a23a6404aa84a68e
+Native/C64/WASM-Referenz: 37d9c9b87a53e262fbf5b57cdeefb2639466d7c901f66d3e7e5cc9c641135ed0
+
+Alles lokal ausgewertet. Keine Livezugriffe, Veröffentlichung oder Git-Push durch diese Studie.

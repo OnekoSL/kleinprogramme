@@ -1,0 +1,41 @@
+{
+  "version": 6,
+  "source_status": "Local frozen files; no commit/push/deploy",
+  "sampling_seed": 2026120606,
+  "holdout_seeds": 300,
+  "excluded_prior_seeds": 3350,
+  "paired_v5_seeds": 300,
+  "counterfactual_seeds": 300,
+  "compositions_per_seed": {
+    "mixed": 36,
+    "duel": 18,
+    "homogeneous": 3
+  },
+  "counterfactual_direction": "focal AI excludes one building before evaluating alternatives minus unmodified frozen baseline",
+  "v5_input_hashes": {
+    "players.csv": "2ffc017d2ac77de3e9cb21d1aada17bb5e4e4e2c458b8ac7af9fb2e443a3cf4c",
+    "buildings.csv": "0c718241ca5411d80ad9931f0e0f7237aab05983d9a47b1e668eafbd34fe87c7",
+    "counterfactual.csv": "b834df14a54f454e19b07853fd5a4747e9e7ba00e64d9f23f4ebe3bbb3816b65"
+  },
+  "status": "FinalSnapshot3 approved after targeted scenario tests. Parameters were selected on 50 separate training seeds; draft holdout results were not consulted for those choices. No parameter tuning followed the final holdout evaluation.",
+  "supersedes": "draft-before-palace-weight and draft-before-seed-floor",
+  "source_correction": [
+    "-            if(need<100) value+=(I32)small(100-need,5)*20*small(election,5);",
+    "+            if(need<100) value+=(I32)small(100-need,5)*40*small(election,5);"
+  ],
+  "core_hashes": {
+    "sources/ai.c": "034e9c79d7d097b1559040721cd02f5353dacbe3d458e732fd1555b390274e42",
+    "sources/ai_masked.c": "7e3228b07694d571946230fd29be69296fd3f7106a665962fb2026b2924f4a70",
+    "sources/game.h": "af187f319785aeb8dc090d7f685b1836cc77eb9f0fe4f207d2b857723a3ec94a",
+    "sources/rules.c": "3fdd116d0b4a1427e3f2efe41716e556b9399260246ded7f7d619581c8585347",
+    "sources/save.c": "a6f10312f8658421eb5bd40f3ad98d2731b6bc0428acb7f235bf2570fb980cdd",
+    "sources/save.h": "4f8d44b285f08d1f5a7722c78314a22a582fd7126b935a65965734232c448b2c"
+  },
+  "source_correction_from_second_draft": "--- \n+++ \n@@ -13,7 +13,7 @@\n     static Report report;\n     const Player *p=&w->player[who];\n     Order o;\n-    U16 free,area,normal,need,expected,budget,reserve,cost,loss,levels=0,land;\n+    U16 free,area,normal,need,expected,budget,reserve,cost,loss,levels=0,land,seed;\n     U8 b,years,target=45,election;\n     I32 annual,value,best=0;\n     order_default(&o);\n@@ -23,14 +23,16 @@\n     normal=normal_need(p); free=farmland(p); area=small(free,p->people/3);\n     expected=(U16)((U32)yield(p,area)*70/100);\n     o.ration=p->happy<target && (U32)p->grain+expected>normal*2U ? 120 : 100;\n-    need=(U16)(((U32)normal*o.ration+(o.ration==120 ? 99U : 0U))/100)+(area+9)/10;\n+    seed=(area+9)/10;\n+    need=(U16)(((U32)normal*o.ration+(o.ration==120 ? 99U : 0U))/100)+seed;\n     reserve=normal/4;\n     if(p->savings && p->cash<2000) o.deposit=-(I16)small(p->savings,2000-p->cash);\n     budget=p->cash-o.deposit;\n     if(p->debt && budget>600) { o.loan=-(I16)small(bounded(p->debt,LOAN_MAX),budget-600); budget+=o.loan; }\n-    if((U32)p->grain+expected<need+reserve) {\n-        cost=bounded((U32)need+reserve-p->grain-expected,TRADE_GRAIN_MAX);\n-        if(trade_cost(cost,w->price[0])>budget && (U32)p->grain+expected<need) {\n+    cost=(U32)p->grain+expected<need+reserve ? bounded((U32)need+reserve-p->grain-expected,TRADE_GRAIN_MAX) : 0;\n+    if(p->grain<seed && cost<seed-p->grain) cost=seed-p->grain;\n+    if(cost) {\n+        if(trade_cost(cost,w->price[0])>budget && ((U32)p->grain+expected<need || p->grain<seed)) {\n             o.loan=credit_limit(p)>p->debt ? (U16)(credit_limit(p)-p->debt) : 0;\n             budget=p->cash+o.loan-o.deposit;\n         }\n@@ -58,6 +60,7 @@\n         cost=build_cost(p,b);\n         if(!cost || cost>budget || free<building_land[b]) continue;\n         loss=yield(p,area)-yield(p,small(free-building_land[b],p->people/3));\n+        if((loss*7U+9U)/10U>next.grain) continue;\n         annual=-(I32)loss*w->price[0]-(I32)building_upkeep[b]*(2U*p->building[b]+1U);\n         switch(b) {\n         case 0: annual+=(I32)small(report.loss,1200)*w->price[0]/2; break;\n",
+  "post_evaluation_source_normalization": {
+    "file": "src/ai.c",
+    "current_sha256": "aa3a7e02b4de776924ddda4a157548caee217d0217d0dd878bf12859e5b3430e",
+    "frozen_sha256": "034e9c79d7d097b1559040721cd02f5353dacbe3d458e732fd1555b390274e42",
+    "verified_equivalence": "Identical after UTF-8 BOM removal, CRLF normalization, and trailing whitespace removal; no statistical rerun needed."
+  }
+}

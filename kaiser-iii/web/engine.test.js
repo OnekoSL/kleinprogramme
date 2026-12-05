@@ -16,6 +16,13 @@ function rewriteSave(engine, change) {
   return data.toString('base64');
 }
 
+function buildingSave(data, version) {
+  const old = Buffer.alloc(257);
+  data.copy(old, 0, 0, 255);
+  old[4] = version; old.writeUInt16LE(old.length, 5);
+  return old;
+}
+
 function legacySave(data, version) {
   const finance = Buffer.alloc(245);
   data.copy(finance, 0, 0, 28);
@@ -46,6 +53,104 @@ function editState(engine, change) {
 
 const playerStart = index => 28 + index * 50;
 
+async function actionScenario(year = 3, cash = [1000, 1000, 1000, 1000]) {
+  const engine = await create(); engine.newGame(4, 1);
+  editState(engine, data => {
+    data[11] = year; data[229] = year - 1;
+    cash.forEach((value, i) => data.writeUInt16LE(value, playerStart(i) + 6));
+  });
+  return engine;
+}
+
+test('Aktionsaufträge normalisieren Jahr, Selbstziele und alte fehlende Felder ohne Vorschauverrat', async () => {
+  const engine = await actionScenario();
+  const order = { ...engine.defaultOrder(), tactic: 1, target: 1 };
+  assert.deepEqual(engine.normalize(0, order), order);
+  for (const change of [{target: 0}, {target: 255}, {tactic: 4}, {tactic: 0}]) {
+    const n = engine.normalize(0, {...order, ...change});
+    assert.equal(n.tactic, 0); assert.equal(n.target, 255);
+  }
+  const before = engine.save();
+  assert.deepEqual(engine.preview(0, order), engine.preview(0, engine.defaultOrder()), 'Economic preview must not include action fees or predict opponents');
+  assert.equal(engine.save(), before);
+  const normalYear = await actionScenario(4);
+  assert.equal(normalYear.normalize(0, order).tactic, 0);
+  assert.equal(normalYear.normalize(0, order).target, 255);
+});
+
+test('Private Aktionszufallsquelle fehlt in öffentlichen Weltdaten und verändert keine Wirtschaftsvorschau', async () => {
+  const engine=await actionScenario();
+  editState(engine,data=>{
+    for(let i=0;i<4;i++) {
+      data.writeUInt16LE(1000,playerStart(i)+2);
+      data.writeUInt16LE(5000,playerStart(i)+4);
+      data.writeUInt16LE(8000,playerStart(i)+6);
+    }
+  });
+  const publicState=engine.world();const choices=new Set();
+  assert.equal(Object.hasOwn(publicState,'actionSeed'),false);
+  assert.equal(Object.hasOwn(publicState,'action_seed'),false);
+  const expectedPreview=engine.preview(0,engine.defaultOrder());
+  for(let nonce=1;nonce<=128;nonce++) {
+    editState(engine,data=>data.writeUInt32LE(nonce,259));
+    assert.deepEqual(engine.world(),publicState);
+    const saved=engine.save();const order=engine.aiOrder(0);
+    choices.add(`${order.tactic}:${order.target}`);
+    assert.deepEqual(engine.aiOrder(0),order);
+    assert.equal(engine.save(),saved,'Planning cannot consume the private nonce');
+    assert.deepEqual(engine.preview(0,engine.defaultOrder()),expectedPreview);
+  }
+  assert.ok(choices.size>1,'Identical public state must not determine a unique AI tactic');
+  const nonce=Buffer.from(engine.save(),'base64').readUInt32LE(259);
+  engine.settle(Array.from({length:4},()=>engine.defaultOrder()));
+  const afterPhase=Buffer.from(engine.save(),'base64').readUInt32LE(259);
+  assert.notEqual(afterPhase,nonce);
+  engine.settle(Array.from({length:4},()=>engine.defaultOrder()));
+  assert.equal(Buffer.from(engine.save(),'base64').readUInt32LE(259),afterPhase);
+});
+
+test('Drei finanzierte Taktiken wirken gleichzeitig im Kreis und berichten echte Schäden genau einmal', async () => {
+  const engine = await actionScenario();
+  const orders = [[1,1],[2,2],[3,0],[0,255]].map(([tactic,target]) => ({...engine.defaultOrder(),tax:0,tactic,target}));
+  const reports = engine.settle(orders);
+  assert.deepEqual(engine.world().lastTactic,[1,2,3,0]);
+  for (let i=0;i<3;i++) {
+    assert.equal(reports[i].actionResult,2); assert.equal(reports[i].actionCost,40);
+    assert.equal(reports[i].actionDamage,80); assert.equal(reports[i].actionLoss,80);
+    assert.equal(reports[i].actionAttacker,[2,0,1][i]);
+    assert.equal(reports[i].cost,160); assert.equal(engine.world().player[i].cash,840);
+  }
+  const save = engine.save(); const restored = await create();
+  assert.equal(restored.load(save),true); assert.deepEqual(restored.world().lastTactic,[1,2,3,0]);
+  restored.settle(Array.from({length:4},()=>restored.defaultOrder()));
+  assert.deepEqual(restored.world().lastTactic,[1,2,3,0], 'Ordinary years retain the previous public tactics');
+});
+
+test('Zielobergrenze rotiert, erstattet weitere überlegene Angriffe und begrenzt auf vorhandene Kasse', async () => {
+  for (const [year,winner,refund] of [[3,0,1],[6,0,1],[9,1,0]]) {
+    const engine = await actionScenario(year,[1000,1000,75,1000]);
+    const reports=engine.settle([0,1,2,3].map(i=>({...engine.defaultOrder(),tax:0,tactic:i<2?1:0,target:i<2?2:255})));
+    assert.equal(reports[winner].actionResult,2); assert.equal(reports[winner].actionDamage,35);
+    assert.equal(reports[refund].actionResult,3); assert.equal(reports[refund].actionCost,0);
+    assert.equal(reports[refund].cost,40); assert.equal(engine.world().player[refund].cash,960);
+    assert.equal(reports[2].actionLoss,35); assert.equal(reports[2].actionAttacker,winner);
+    assert.equal(engine.world().player[2].cash,0); assert.equal(engine.world().player[2].debt,0);
+    assert.deepEqual(engine.world().lastTactic,[1,1,0,0]);
+  }
+});
+
+test('Unfinanzierte Taktik bietet keine Abwehr; gleicher finanzierter Typ bezahlt ohne Treffer', async () => {
+  const engine=await actionScenario(3,[1000,79,1000,1000]);
+  let reports=engine.settle([[2,1],[1,0],[3,3],[3,2]].map(([tactic,target])=>({...engine.defaultOrder(),tax:0,tactic,target})));
+  assert.equal(reports[1].actionResult,4); assert.equal(reports[1].actionCost,0);
+  assert.equal(reports[0].actionResult,2); assert.equal(reports[0].actionDamage,39);
+  assert.equal(engine.world().lastTactic[1],0);
+  for(const i of [2,3]) {assert.equal(reports[i].actionResult,1);assert.equal(reports[i].actionCost,40);assert.equal(reports[i].actionDamage,0);}
+  const empty=await actionScenario(3,[1000,40,1000,1000]);
+  reports=empty.settle([0,1,2,3].map(i=>({...empty.defaultOrder(),tax:0,tactic:i===0?1:0,target:i===0?1:255})));
+  assert.equal(reports[0].actionResult,2);assert.equal(reports[0].actionDamage,0);
+});
+
 test('Sieben Gebäude behalten ihre Kosten, Flächen und Verkaufindizes über Save und Bridge', async () => {
   const engine = await create();
   engine.newGame(1, 1);
@@ -72,14 +177,14 @@ test('Dorf, Kirche und Palast berichten tatsächliche Wirkungen mit getrenntem N
   });
   const before = engine.save();
   const result = engine.preview(0, engine.defaultOrder());
-  assert.equal(result.report.normalNeed, 900);
-  assert.equal(result.report.villageFood, 100);
-  assert.equal(result.report.need, 900);
-  assert.equal(result.report.food, 900);
+  assert.equal(result.report.normalNeed, 840);
+  assert.equal(result.report.villageFood, 160);
+  assert.equal(result.report.need, 840);
+  assert.equal(result.report.food, 840);
   assert.equal(result.report.coverage, 100);
-  assert.equal(result.report.villagePeople, 20);
-  assert.equal(result.report.population, 50);
-  assert.equal(result.player.people, 1050);
+  assert.equal(result.report.villagePeople, 10);
+  assert.equal(result.report.population, 40);
+  assert.equal(result.player.people, 1040);
   assert.equal(result.report.churchHappy, 2);
   assert.equal(result.player.happy, 63);
   assert.equal(result.report.palacePoints, 15);
@@ -87,7 +192,7 @@ test('Dorf, Kirche und Palast berichten tatsächliche Wirkungen mit getrenntem N
   assert.equal(result.report.forcedBuildings.length, 7);
   assert.equal(engine.save(), before);
   const ration = engine.preview(0, { ...engine.defaultOrder(), ration: 80 });
-  assert.equal(ration.report.need, 720);
+  assert.equal(ration.report.need, 672);
   assert.equal(ration.report.coverage, 80);
   assert.equal(ration.report.villagePeople, 0, 'Underfeeding never receives extra births');
   const settled = engine.settle([0, 1, 2, 3].map(() => engine.defaultOrder()))[0];
@@ -136,8 +241,118 @@ test('v4- und v3-Spielstände erhalten bestehende Gebäude und Historie, neue Ge
     assert.equal(migrated.player[0].savings, version === 4 ? 678 : 0);
     assert.deepEqual(migrated.player.map(p => p.human), [1, 1, 0, 0]);
     assert.deepEqual(migrated.player[0].ratings, original.player[0].ratings);
-    assert.equal(Buffer.from(engine.save(), 'base64')[4], 5);
+    assert.equal(Buffer.from(engine.save(), 'base64')[4], 8);
   }
+});
+
+test('v5- bis v7-Spielstände werden mit leerer Aktionshistorie in v8 übernommen', async () => {
+  const engine = await create(); engine.newGame(2, 0xabcdef01);
+  editState(engine, data => {
+    data[playerStart(0) + 20] = 2; data[playerStart(0) + 21] = 1; data[playerStart(0) + 22] = 3;
+    data.writeUInt32LE(321, playerStart(0) + 8); data.writeUInt16LE(678, playerStart(0) + 12);
+  });
+  const before = engine.world();
+  const current = Buffer.from(engine.save(), 'base64');
+  assert.equal(current[4], 8);
+  const old = rewriteSave(engine, data => buildingSave(data, 5));
+  assert.equal(Buffer.from(old, 'base64').length, 257);
+  assert.equal(engine.load(old), true);
+  assert.deepEqual(engine.world(), before);
+  const migrated = Buffer.from(engine.save(), 'base64');
+  assert.deepEqual(migrated.subarray(0,259), current.subarray(0,259), 'Public state and empty action history survive migration');
+  assert.equal(migrated.readUInt32LE(259), ((current.readUInt32LE(12) ^ 0xa53c9e17) >>> 0) || 1, 'Legacy saves derive their new private nonce from the preserved RNG');
+  for (const version of [6, 7]) assert.equal(engine.load(rewriteSave(engine, data => buildingSave(data, version))), true);
+  assert.deepEqual(engine.world(), before);
+  assert.equal(engine.save(), migrated.toString('base64'));
+  for (const invalid of [
+    rewriteSave(engine, data => { data[4] = 9; }),
+    rewriteSave(engine, data => { data.writeUInt16LE(245, 5); }),
+    Buffer.from(old, 'base64').subarray(0, 245).toString('base64')
+  ]) {
+    assert.equal(engine.load(invalid), false);
+    assert.equal(engine.save(), migrated.toString('base64'));
+  }
+});
+
+test('Dorfstufen sparen 8 Prozent und erhöhen gesundes Wachstum um halbe Prozentpunkte', async () => {
+  const engine = await create();
+  for (const [level, need, saved, births] of [[1, 920, 80, 5], [2, 840, 160, 10], [3, 760, 240, 15]]) {
+    engine.newGame(1, 1);
+    editState(engine, data => { data[playerStart(0) + 20] = level; });
+    const result = engine.preview(0, engine.defaultOrder());
+    assert.equal(result.report.normalNeed, need);
+    assert.equal(result.report.villageFood, saved);
+    assert.equal(result.report.villagePeople, births);
+    assert.equal(result.report.population, 30 + births);
+    assert.equal(result.report.coverage, 100);
+  }
+  engine.newGame(1, 1);
+  editState(engine, data => {
+    data.writeUInt16LE(103, playerStart(0));
+    data[playerStart(0) + 20] = 1;
+  });
+  const small = engine.preview(0, engine.defaultOrder());
+  assert.equal(small.report.normalNeed, 94);
+  assert.equal(small.report.population, 3, 'Fractional total growth is truncated once');
+  assert.equal(small.report.villagePeople, 0, 'A theoretical fractional birth is not reported as an actual resident');
+});
+
+test('Vollständig gelieferte 120-Prozent-Rationen erreichen trotz ganzzahligem Normalbedarf die Schwelle', async () => {
+  const engine = await create();
+  for (const [people, village, normalNeed, need] of [[1000, 0, 1000, 1200], [1001, 0, 1001, 1202],
+    [1002, 0, 1002, 1203], [1003, 0, 1003, 1204], [1004, 0, 1004, 1205], [1002, 1, 921, 1106], [1001, 3, 760, 912]]) {
+    engine.newGame(1, 1);
+    editState(engine, data => { data.writeUInt16LE(people, playerStart(0)); data[playerStart(0) + 20] = village; });
+    const before = engine.save();
+    const result = engine.preview(0, { ...engine.defaultOrder(), ration: 120 });
+    assert.equal(result.report.normalNeed, normalNeed);
+    assert.equal(result.report.need, need);
+    assert.equal(result.report.food, need);
+    assert.equal(result.report.coverage, 120);
+    assert.equal(engine.save(), before);
+  }
+  engine.newGame(1, 1);
+  editState(engine, data => { data.writeUInt16LE(1001, playerStart(0)); data.writeUInt16LE(31, playerStart(0) + 4); });
+  const short = engine.preview(0, { ...engine.defaultOrder(), ration: 120 });
+  assert.equal(short.report.need, 1202);
+  assert.equal(short.report.food, 1201);
+  assert.equal(short.report.coverage, 119, 'Requested ration is not counted as delivered food');
+});
+
+test('Alle sieben Gebäudeereignisse übertragen ihre tatsächlichen Verluste durch die Bridge', async () => {
+  const engine = await create();
+  const found = new Map();
+  for (let seed = 1; seed <= 256 && found.size < 7; seed++) {
+    engine.newGame(4, seed);
+    editState(engine, data => {
+      data[11] = 3;
+      for (let i = 0; i < 4; i++) {
+        const start = playerStart(i);
+        data.writeUInt16LE(1001, start); data.writeUInt16LE(600, start + 2);
+        data.writeUInt16LE(6000, start + 4); data.writeUInt16LE(30000, start + 6);
+        data[start + 14] = 40;
+        data.fill(3, start + 16, start + 23);
+      }
+    });
+    const reports = engine.settle([0, 1, 2, 3].map(() => engine.defaultOrder()));
+    for (const [index, report] of reports.entries()) if (report.event >= 9) {
+      found.set(report.event, report);
+      assert.deepEqual(engine.world().player[index].building, Array(7).fill(3), 'The event does not destroy a building');
+      assert.equal(report.forcedBuildings.reduce((a, b) => a + b, 0), 0);
+    }
+  }
+  assert.deepEqual([...found.keys()].sort((a, b) => a - b), [9, 10, 11, 12, 13, 14, 15]);
+  assert.equal(found.get(9).eventGrain, -600);
+  assert.equal(found.get(10).eventCash, -180);
+  assert.ok(found.get(10).eventGrain < 0);
+  assert.equal(found.get(11).eventCash, -240);
+  assert.equal(found.get(12).eventCash, -150);
+  assert.equal(found.get(13).eventPeople, -20);
+  assert.equal(found.get(13).eventHappy, -2);
+  assert.equal(found.get(14).eventCash, -240);
+  assert.equal(found.get(14).eventHappy, -4);
+  assert.equal(found.get(15).eventPeople, -10);
+  assert.equal(found.get(15).eventHappy, -4);
 });
 
 test('Bankanlage wird mit 5 Prozent verzinst; Kreditzins ist 10 Prozent und im Aufwand enthalten', async () => {
@@ -333,11 +548,13 @@ test('Ereignisjahre liegen strikt zwei oder drei Jahre auseinander; Kaiserereign
           assert.ok(report.imperialPeople <= 0);
           assert.ok(report.loss >= -report.imperialGrain);
         }
-        if (report.event === 7) assert.ok(report.loss >= -report.eventGrain);
+        assert.ok(report.event >= 0 && report.event <= 15);
+        if ([7, 9].includes(report.event)) assert.ok(report.loss >= -report.eventGrain);
+        if (report.event >= 9) assert.ok(before.player[index].building[report.event - 9] > 0);
       });
     }
   }
-  assert.deepEqual([...ordinary].sort(), [1, 2, 3, 4, 5, 6, 7, 8]);
+  for (let event = 1; event <= 8; event++) assert.ok(ordinary.has(event));
   assert.deepEqual([...imperial].sort(), [1, 2, 3, 4, 5, 6]);
 });
 
@@ -419,7 +636,7 @@ test('Bebautes Land bleibt beim Verkauf erhalten, auch in alten Spielständen mi
   const preview = engine.preview(0, engine.defaultOrder());
   assert.equal(preview.report.seed, 0);
   assert.equal(preview.report.harvest, 0);
-  assert.equal(Buffer.from(engine.save(), 'base64')[4], 5);
+  assert.equal(Buffer.from(engine.save(), 'base64')[4], 8);
 });
 
 test('Ein Bau benötigt die tatsächlich gekaufte Fläche und entfällt bei Marktknappheit ohne Baukosten', async () => {
@@ -479,9 +696,9 @@ test('Originalaufträge normalisieren und eine Vorschau ohne Zustandsänderung a
   assert.equal(engine.buildCost(0, 1), 220);
 
   const order = engine.defaultOrder();
-  assert.deepEqual(order, { tax: 20, ration: 100, build: 7, grain: 0, land: 0, loan: 0, deposit: 0, sell: 0 });
+  assert.deepEqual(order, { tax: 20, ration: 100, build: 7, grain: 0, land: 0, loan: 0, deposit: 0, sell: 0, tactic: 0, target: 255 });
   const normalized = engine.normalize(0, { tax: 90, ration: 95, build: 7, grain: 4000, land: 200, loan: 700 });
-  assert.deepEqual(normalized, { tax: 40, ration: 100, build: 7, grain: 904, land: 0, loan: 400, deposit: 0, sell: 0 });
+  assert.deepEqual(normalized, { tax: 40, ration: 100, build: 7, grain: 904, land: 0, loan: 400, deposit: 0, sell: 0, tactic: 0, target: 255 });
 
   const start = engine.save();
   const projection = engine.preview(0, order);
@@ -498,7 +715,7 @@ test('Spielstände zwischen Instanzen fortsetzen und beschädigte Daten ablehnen
   engine.newGame(4, 0x80000001);
   engine.settle([0, 1, 2, 3].map(engine.aiOrder));
   const save = engine.save();
-  assert.equal(Buffer.from(save, 'base64').length, 257);
+  assert.equal(Buffer.from(save, 'base64').length, 265);
   assert.equal(restored.load(save), true);
   assert.deepEqual(restored.world(), engine.world());
 
@@ -535,10 +752,11 @@ async function campaign(humans, seed) {
         land: year % 3 ? 15 + index : -40,
         loan: year % 4 ? -160 : 950,
         deposit: year % 3 ? 250 : -400,
-        sell: year % 7 ? 0 : (year + index) % 7 + 1
+        sell: year % 7 ? 0 : (year + index) % 7 + 1,
+        tactic: (year + index) % 4, target: (index + 1) % 4
       });
     });
-    for (const order of orders) lines.push(words([order.tax, order.ration, order.build, order.grain, order.land, order.loan, order.deposit, order.sell]));
+    for (const order of orders) lines.push(words([order.tax, order.ration, order.build, order.grain, order.land, order.loan, order.deposit, order.sell, order.tactic, order.target]));
     for (const report of engine.settle(orders)) {
       lines.push(words([
         report.tax, report.income, report.cost, report.cost >>> 16, report.harvest, report.food, report.need, report.seed, report.loss,
@@ -549,7 +767,8 @@ async function campaign(humans, seed) {
         report.creditInterest, report.creditInterest >>> 16, report.savingsInterest, report.sold, report.saleIncome,
         report.forcedSavings, ...report.forcedBuildings, report.forcedGrain, report.forcedLand,
         report.forcedIncome, report.forcedIncome >>> 16, report.repaid, report.repaid >>> 16, report.loan, report.deposit,
-        report.normalNeed, report.villageFood, report.villagePeople, report.churchHappy, report.palacePoints
+        report.normalNeed, report.villageFood, report.villagePeople, report.churchHappy, report.palacePoints,
+        report.tactic, report.target, report.actionResult, report.actionCost, report.actionDamage, report.actionLoss, report.actionAttacker
       ]));
     }
     lines.push(saveHex());
@@ -564,5 +783,5 @@ test('Zwei vollständige Partien stimmen mit der separat kompilierten C-Referenz
   const transcript = await campaign(0, 1) + await campaign(2, 0xc0ffee);
   const actual = createHash('sha256').update(transcript).digest('hex');
   // engine-parity.c, Zig 0.14.1 cc -std=c99 -O2 (Windows x64), stdout normalized to LF.
-  assert.equal(actual, '89dfe0640385bfda1f9020ace4815d977297df2d31211d16ad5cbd4c39069443');
+  assert.equal(actual, '37d9c9b87a53e262fbf5b57cdeefb2639466d7c901f66d3e7e5cc9c641135ed0');
 });

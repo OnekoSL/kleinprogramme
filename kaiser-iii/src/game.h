@@ -24,7 +24,9 @@ typedef int32_t I32;
 #define TRADE_GRAIN_MAX 4000
 #define TRADE_LAND_MAX 200
 #define LOAN_MAX 4000
-#define SAVE_VERSION 5
+#define SAVE_VERSION 8
+#define ACTION_FEE 40
+#define ACTION_DAMAGE 80
 
 typedef struct {
     U16 people, land, grain, cash;
@@ -39,13 +41,16 @@ typedef struct {
     U8 candidates, winners, runoff;
 } Election;
 
-/* The entire AI input: no RNG, pending orders, or future events. */
+/* AI input: public state and an independent private tactic nonce.
+ * No pending orders or event RNG/future events are available. */
 typedef struct {
     Player player[PLAYERS];
     U16 price[2], supply[2], demand[2];
     U8 year, campaign_years, last_event_year;
     Election first_election;
     U16 first_totals[PLAYERS];
+    U8 last_tactic[PLAYERS]; /* Public choices from the last action phase. */
+    U32 action_seed; /* Private: redact from ranked public snapshots. */
 } World;
 typedef struct { World world; U32 rng; } Game;
 typedef struct {
@@ -53,6 +58,7 @@ typedef struct {
     I16 grain, land, loan;
     I16 deposit;
     U8 sell; /* 0: none; 1..BUILDINGS: sell top level of building sell-1. */
+    U8 tactic, target; /* 0: pass; 1 > 2 > 3 > 1. No target is NONE. */
 } Order;
 typedef struct {
     U16 tax, income;
@@ -72,6 +78,7 @@ typedef struct {
     I16 loan, deposit;
     U16 normal_need, village_food, village_people;
     U8 church_happy, palace_points;
+    U8 tactic, target, action_result, action_cost, action_damage, action_loss, action_attacker;
 } Report;
 
 extern const U16 building_base[BUILDINGS];
@@ -84,6 +91,7 @@ U16 small(U16 a, U16 b);
 U16 bounded(U32 n, U16 ceiling);
 U8 score(I32 n);
 U32 random_next(U32 *s);
+U32 tactic_seed(U32 seed);
 void game_init(Game *g, U8 humans, U32 seed);
 void order_default(Order *o);
 U16 credit_limit(const Player *p);

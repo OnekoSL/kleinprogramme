@@ -1,0 +1,39 @@
+Kaiser III v7 — Ergebnis der lokalen 60-Jahre-Prüfung
+
+Dorf je Stufe: 8% weniger Normalbedarf, 0,5 Prozentpunkte gesundes Wachstum.
+Baupreis300 × Stufe², Unterhalt6 × Stufe², Land25 unverändert. Speicher-
+Vorliebe des Verwalters1 statt5; übrige Vorlieben5. Keine direkten Aktionen
+gegen andere Spieler implementiert.
+
+Unabhängig: 300 frische Seeds, 17.100 volle Partien; gemischt14.400 Starts/Typ.
+Kronenanteil J60 (geteilte Kronen anteilig), punktweises95%-Seedblock-Intervall:
+Verwalter34,877% [34,032;35,741]
+Kaufmann33,160% [32,096;34,213]
+Reformer31,963% [30,639;33,247]
+
+Verwalter minus Kaufmann: +1,716pp, simultan[0,003;3,429].
+Verwalter minus Reformer: +2,914pp, simultan[0,650;5,177].
+Der erste untere Rand liegt sehr nahe null; kein Versprechen exakter Gleichheit.
+
+Auf denselben300 früheren v6-Seeds schrumpft der Verwalterabstand um
+5,065pp gegen Kaufmann und5,431pp gegen Reformer. Beide simultanen
+Änderungsintervalle schließen null aus. Das gesamte neue Regel-/KI-Paket
+wird gemeinsam verglichen, nicht jeder Parameter isoliert.
+
+43.200 Dorf-Gegenproben auf den neuen Seeds, OHNE minus MIT Dorf:
+Gesamtwahlpunkte Verwalter−9,888 [−10,404;−9,384], Kaufmann−10,131
+[−10,644;−9,621], Reformer−9,210 [−9,714;−8,713].
+Damit klarer Punktegewinn durch Dorfverfügbarkeit unter dieser KI.
+Alle drei simultanen Intervalle der Kronendifferenz enthalten dagegen null:
+kein verlässlicher zusätzlicher Wahlgewinn durch das Dorf nachgewiesen.
+
+Dorf wird in rund92–93% der Häuser gebaut, erstes Baujahr Median25 statt36
+im früheren v6-Prüflauf. Hunger bleibt selten: etwa0,024–0,027 Hungerjahre
+pro60Jahre. Im neuen gemischten Lauf keine zwangsverkauften Gebäudestufen;
+das ist kein Beweis, dass Verwertung unmöglich ist. Im gepaarten Lauf gibt
+es weiterhin seltene Fälle. Alle simultanen Sitzpaarintervalle enthalten0.
+
+10.000 Bootstrapziehungen vollständiger Seedblöcke; neueSeeds disjunkt zu
+allen3.700 früheren Seeds. Nach Prüfung keine Nachjustierung. Eingefrorene
+Quellen, vollständige Methodik und Reproduktionsskript liegen neben dieser
+Datei; keine großen Rohdaten. v6-Studie bleibt unverändert. Nur lokal.

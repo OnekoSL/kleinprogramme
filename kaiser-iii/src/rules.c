@@ -2,12 +2,13 @@
 #include <string.h>
 
 /* Central balance parameters. Integer rounding is always downward unless
- * explicitly stated (fees, seed, interest). All players use these values. */
+ * explicitly stated (fees, seed, interest, 120% rations). All players use these values. */
 const U16 building_base[BUILDINGS] = {180, 220, 260, 180, 300, 600, 240};
 const U8 building_upkeep[BUILDINGS] = {3, 5, 6, 4, 6, 20, 5};
 const U8 building_land[BUILDINGS] = {10, 20, 15, 10, 25, 30, 15};
 const U8 title_threshold[3] = {45, 60, 75};
 const U8 weather_table[10] = {70,85,85,100,100,100,100,115,115,130};
+static const U8 event_cost[BUILDINGS] = {0,60,80,50,0,80,0};
 
 U16 small(U16 a, U16 b) { return a < b ? a : b; }
 U16 bounded(U32 n, U16 ceiling) { return n > ceiling ? ceiling : (U16)n; }
@@ -18,6 +19,11 @@ U32 random_next(U32 *s)
     x ^= x << 13; x ^= x >> 17; x ^= x << 5;
     *s = x;
     return x;
+}
+U32 tactic_seed(U32 seed)
+{
+    seed^=0xa53c9e17UL;
+    return seed ? seed : 1;
 }
 static void refresh_market(Game *g)
 {
@@ -32,6 +38,7 @@ void game_init(Game *g, U8 humans, U32 seed)
     Player *p;
     memset(g, 0, sizeof(*g));
     g->rng = seed ? seed : 1;
+    g->world.action_seed=tactic_seed(g->rng);
     g->world.year = 1;
     g->world.campaign_years = YEARS;
     g->world.price[0] = 2; g->world.price[1] = 20;
@@ -45,7 +52,7 @@ void game_init(Game *g, U8 humans, U32 seed)
 }
 void order_default(Order *o)
 {
-    memset(o,0,sizeof(*o)); o->tax=20; o->ration=100; o->build=NO_BUILD;
+    memset(o,0,sizeof(*o)); o->tax=20; o->ration=100; o->build=NO_BUILD; o->target=NONE;
 }
 U16 credit_limit(const Player *p) { return p->people * 2U / 5U; }
 U16 build_cost(const Player *p, U8 b)
@@ -76,7 +83,7 @@ U16 farmland(const Player *p)
 }
 U16 normal_need(const Player *p)
 {
-    return p->building[4] ? (U16)((U32)p->people*(100U-p->building[4]*5U)/100U) : p->people;
+    return p->building[4] ? (U16)((U32)p->people*(100U-p->building[4]*8U)/100U) : p->people;
 }
 U8 emperor_mask(const World *w)
 {
@@ -105,11 +112,14 @@ U16 affordable(U16 budget, U16 price, U16 max)
     while(n && trade_cost(n,price)>budget) --n;
     return n;
 }
-void normalize_order(const World *w, U8 who, const Order *in, Order *out)
+void normalize_order(const World *w, U8 who, register const Order *in, register Order *out)
 {
-    const Player *p=&w->player[who];
+    register const Player *p=&w->player[who];
     U16 budget,limit,n;
     *out=*in;
+    if(w->year>w->campaign_years || w->year%3 || !out->tactic || out->tactic>3 || out->target>=PLAYERS || out->target==who) {
+        out->tactic=0; out->target=NONE;
+    }
     out->tax=small(in->tax,40);
     if(in->ration!=80 && in->ration!=100 && in->ration!=120) out->ration=100;
     budget=p->cash;
@@ -164,9 +174,9 @@ static void pay(Player *p, U32 amount)
         p->cash=0;
     }
 }
-static void begin(Player *p, const Order *o, U8 emperor, Report *r)
+static void begin(register Player *p, register const Order *o, U8 emperor, Report *r)
 {
-    memset(r,0,sizeof(*r)); r->built=r->sold=NO_BUILD;
+    memset(r,0,sizeof(*r)); r->built=r->sold=NO_BUILD; r->target=r->action_attacker=NONE;
     if(o->sell) {
         r->sold=o->sell-1;
         r->sale_income=small(sale_value(p,r->sold),MONEY_MAX-p->cash);
@@ -197,7 +207,7 @@ static void trade(Player *p, U8 good, I16 amount, U16 price, Report *r)
         p->cash=bounded((U32)p->cash+trade_return(-amount,price),MONEY_MAX);
     }
 }
-static void finish(Player *p, const Order *o, U8 weather, U8 event, U8 emperor, U8 imperial_event, Report *r)
+static void finish(register Player *p, register const Order *o, U8 weather, U8 event, U8 emperor, U8 imperial_event, register Report *r)
 {
     U8 old[BUILDINGS],b,cov;
     U16 area,n,capacity,startpop,basegrain,basegrowth;
@@ -219,12 +229,13 @@ static void finish(Player *p, const Order *o, U8 weather, U8 event, U8 emperor, 
     if(p->happy<40) harvest=harvest*(60U+p->happy)/100U;
     basegrain=bounded((U32)p->grain+harvest,GRAIN_MAX);
     if(event==4) harvest+=harvest/10;
-    if(event==5) { n=(U16)(harvest/5); harvest-=n; r->event_grain=-(I16)n; }
+    if(event==5 || event==10) { n=(U16)(harvest/(event==5 ? 5 : 10)); harvest-=n; r->event_grain=-(I16)n; }
     r->harvest=(U16)harvest;
     p->grain=bounded((U32)p->grain+harvest,GRAIN_MAX);
     if(event==4) r->event_grain=(I16)(p->grain-basegrain);
-    if(event==1) {
-        n=small(p->people-MIN_POP,p->people*(4U-old[3])/100);
+    if(event==1 || event==13 || event==15) {
+        n=event==15 ? small(p->people/100,20) : p->people*(event==1 ? 4U-old[3] : 3U-old[3]/2)/100;
+        n=small(p->people-MIN_POP,n);
         p->people-=n; r->event_people=-(I16)n;
     }
     if(event==2) { n=small(p->people/10,400); r->cost+=n; pay(p,n); r->event_cash=-(I16)n; }
@@ -237,10 +248,17 @@ static void finish(Player *p, const Order *o, U8 weather, U8 event, U8 emperor, 
         n=capacity>p->people ? small(60,capacity-p->people) : 0;
         p->people+=n; r->event_people=n;
     }
-    if(event==7) {
-        n=(U16)((U32)p->grain*(10U-old[0]*2U)/100U);
+    if(event==7 || event==9) {
+        n=event==9 ? small(p->grain/10,600) : (U16)((U32)p->grain*(10U-old[0]*2U)/100U);
         p->grain-=n; r->loss+=n; r->event_grain=-(I16)n;
     }
+    if(event>=9) {
+        n=event_cost[event-9]*old[event-9];
+        pay(p,n); r->cost+=n; r->event_cash=-(I16)n;
+    }
+    delta=event==13 ? -2 : (event>=14 ? -4 : 0);
+    n=score((I16)p->happy+delta);
+    r->event_happy=(I16)n-p->happy; p->happy=(U8)n;
     delta=0;
     if(imperial_event==1) {
         pay(p,300); r->cost+=300; r->imperial_cash=-300;
@@ -258,9 +276,9 @@ static void finish(Player *p, const Order *o, U8 weather, U8 event, U8 emperor, 
     }
     n=score((I16)p->happy+delta);
     r->imperial_happy=(I16)n-p->happy; p->happy=(U8)n;
-    r->normal_need=old[4] ? (U16)((U32)p->people*(100U-old[4]*5U)/100U) : p->people;
+    r->normal_need=old[4] ? (U16)((U32)p->people*(100U-old[4]*8U)/100U) : p->people;
     r->village_food=p->people-r->normal_need;
-    r->need=(U16)((U32)r->normal_need*o->ration/100);
+    r->need=(U16)(((U32)r->normal_need*o->ration+(o->ration==120 ? 99U : 0U))/100);
     r->food=small(p->grain,r->need); p->grain-=r->food;
     cov=(U8)small((U16)((U32)r->food*100/r->normal_need),120);
     r->coverage=cov;
@@ -289,7 +307,7 @@ static void finish(Player *p, const Order *o, U8 weather, U8 event, U8 emperor, 
         if(p->people>=capacity) growth=0;
         else {
             basegrowth=growth;
-            if(old[4]) growth=(I16)((U32)p->people*(2U+(p->happy-40U)/20U+old[4])/100U);
+            if(old[4]) growth=(I16)((U32)p->people*((p->happy/20U)*2U+old[4])/200U);
             growth=small(growth,capacity-p->people);
             r->village_people=growth>basegrowth ? growth-basegrowth : 0;
         }
@@ -323,7 +341,7 @@ static U16 liquidation_quantity(U16 need, U16 price, U16 stock)
     while(n<stock && trade_return(n,price)<need) ++n;
     return n;
 }
-static void liquidate(Player *p, const U16 prices[2], Report *r)
+static void liquidate(register Player *p, const U16 prices[2], Report *r)
 {
     U16 need,n,value,bestvalue,minimum,*stock;
     U8 b,best,k;
@@ -387,9 +405,9 @@ void allocate(const U16 req[4], U16 total, U8 first, U16 out[4])
         if(out[j]<req[j]) { ++out[j]; ++used; }
     }
 }
-static void record(World *w, U8 i, Report *r)
+static void record(World *w, U8 i, register Report *r)
 {
-    Player *p=&w->player[i];
+    register Player *p=&w->player[i];
     U8 *h=p->history[(w->year-1)%5],b,t;
     U16 levels=0,sum=0;
     I32 value;
@@ -409,11 +427,52 @@ static void record(World *w, U8 i, Report *r)
     while(t<3 && sum>=title_threshold[t]*5U) ++t;
     r->promotion=t>p->title; p->title=t;
 }
+/* All obligations and refunds precede every hit. No pending order is public
+ * until this phase resolves; the same funded stance defends against all rivals. */
+static void actions(World *w,const Order o[PLAYERS],Report r[PLAYERS])
+{
+    U8 i,j,k,t,loss;
+    register Player *p;
+    register const Order *op;
+    register Report *rp,*target;
+    if(w->year%3) return;
+    for(i=0,p=w->player,op=o,rp=r;i<PLAYERS;++i,++p,++op,++rp) {
+        w->last_tactic[i]=0;
+        if(!op->tactic) continue;
+        rp->tactic=op->tactic; rp->target=op->target;
+        if(p->cash<ACTION_FEE) { rp->action_result=4; continue; }
+        p->cash-=ACTION_FEE; rp->action_cost=ACTION_FEE;
+        w->last_tactic[i]=op->tactic;
+    }
+    for(j=0;j<PLAYERS;++j) for(k=0;k<PLAYERS-1;++k) {
+        /* Rotate among this target's three rivals, not all four seats. */
+        i=(j+1+(k+w->year/3-1)%(PLAYERS-1))%PLAYERS;
+        t=w->last_tactic[i];
+        if(!t || o[i].target!=j) continue;
+        rp=&r[i]; target=&r[j];
+        rp->action_result=1;
+        if(w->last_tactic[j] && w->last_tactic[j]!=t%3+1) continue;
+        if(target->action_attacker!=NONE) {
+            rp->action_result=3; rp->action_cost=0;
+            w->player[i].cash+=ACTION_FEE;
+        } else {
+            rp->action_result=2; target->action_attacker=i;
+        }
+    }
+    for(j=0,p=w->player,rp=r;j<PLAYERS;++j,++p,++rp) if(rp->action_attacker!=NONE) {
+        i=rp->action_attacker;
+        loss=(U8)small(ACTION_DAMAGE,p->cash);
+        p->cash-=loss; rp->action_loss=loss; r[i].action_damage=loss;
+    }
+    for(i=0,rp=r;i<PLAYERS;++i,++rp) rp->cost+=rp->action_cost+rp->action_loss;
+    random_next(&w->action_seed);
+}
 void settle_year(Game *g, const Order input[4], Report reports[4])
 {
     static Order o[4];
     static U16 buys[4],sells[4],bfill[4],sfill[4];
     U16 bs,ss,oldprice,prices[2];
+    U32 roll;
     U8 i,k,weather,event,imperial_event,event_year=0,mask;
     World *w=&g->world;
     if(w->year>w->campaign_years) return;
@@ -441,12 +500,21 @@ void settle_year(Game *g, const Order input[4], Report reports[4])
     if(event_year) w->last_event_year=w->year;
     weather=weather_table[(U8)(random_next(&g->rng)%10)];
     for(i=0;i<4;++i) {
-        event=event_year ? 1+(U8)(random_next(&g->rng)%8) : 0;
+        event=0;
+        if(event_year) {
+            roll=random_next(&g->rng); event=1+(U8)(roll%15);
+            /* New buildings become eligible next year; sold levels no longer count.
+             * One draw only, with a quiet fallback to an ordinary event. */
+            if(event>8 && (((roll>>8)%3)>=w->player[i].building[event-9] ||
+               (event==14 && w->player[i].happy>=55) ||
+               (event==12 && w->player[i].people<1000))) event=1+(U8)((roll>>16)%8);
+        }
         imperial_event=event_year && (mask&(1U<<i)) ? 1+(U8)(random_next(&g->rng)%6) : 0;
         finish(&w->player[i],&o[i],weather,event,(mask&(1U<<i))!=0,imperial_event,&reports[i]);
         liquidate(&w->player[i],prices,&reports[i]);
-        record(w,i,&reports[i]);
     }
+    actions(w,o,reports);
+    for(i=0;i<4;++i) record(w,i,&reports[i]);
     ++w->year;
     if(w->year==ELECTION_INTERVAL+1 && w->campaign_years==YEARS) {
         elect(w,&w->first_election);
@@ -513,9 +581,9 @@ void elect(const World *w, Election *e)
 U8 valid_game(const Game *g)
 {
     U8 i,b,k,j;
-    const World *w=&g->world;
-    const Player *p;
-    if(!g->rng || (w->campaign_years!=30 && w->campaign_years!=60) ||
+    register const World *w=&g->world;
+    register const Player *p;
+    if(!g->rng || !w->action_seed || (w->campaign_years!=30 && w->campaign_years!=60) ||
        w->year<1 || w->year>w->campaign_years+1 || w->last_event_year>=w->year ||
        w->price[0]<1 || w->price[0]>6 || w->price[1]<10 || w->price[1]>40) return 0;
     if(w->campaign_years==YEARS && w->year>ELECTION_INTERVAL) {
@@ -541,6 +609,7 @@ U8 valid_game(const Game *g)
            w->demand[k]<(k ? 30 : 600) || w->demand[k]>(k ? 90 : 1800)) return 0;
     }
     for(i=0;i<4;++i) {
+        if(w->last_tactic[i]>3) return 0;
         p=&w->player[i];
         if(p->people<MIN_POP || p->people>POP_MAX || p->land<MIN_LAND || p->land>LAND_MAX || p->grain>GRAIN_MAX || p->cash>MONEY_MAX || p->debt>DEBT_MAX || p->savings>MONEY_MAX || p->happy>100 || p->title>3 || p->human>1 || p->persona>2) return 0;
         for(b=0;b<BUILDINGS;++b) if(p->building[b]>3) return 0;

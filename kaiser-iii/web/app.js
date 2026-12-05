@@ -3,12 +3,14 @@
   const names = ['Adlerfels', 'Lindenau', 'Falkenmark', 'Rosenheim'];
   const titles = ['Freiherr', 'Graf', 'Fürst', 'Herzog'];
   const personas = ['Verwalter', 'Kaufmann', 'Reformer'];
+  const tactics = ['Nichts tun', 'Intrige', 'Geleitschutz', 'Handelsboykott'];
   const buildings = ['Kornspeicher', 'Mühle', 'Markthalle', 'Hospital', 'Dorf', 'Palast', 'Kirche'];
   const buildingLand = KaiserEngine.BUILDING_LAND;
   const buildingBase = [180, 220, 260, 180, 300, 600, 240];
   const buildingUpkeep = [3, 5, 6, 4, 6, 20, 5];
   const electors = ['Schatzmeister', 'Landeshüter', 'Bürgervertreter', 'Baumeister', 'Reichsverwalter'];
-  const events = ['Ruhiges Jahr', 'Krankheit', 'Unwetterschäden', 'Handelschance', 'Reiche Ernte', 'Dürre', 'Zuwanderung', 'Vorratsschädlinge', 'Schatzfund'];
+  const events = ['Ruhiges Jahr', 'Krankheit', 'Unwetterschäden', 'Handelschance', 'Reiche Ernte', 'Dürre', 'Zuwanderung', 'Vorratsschädlinge', 'Schatzfund',
+    'Rattenplage', 'Mühlenbrand', 'Marktkrise', 'Hospitalüberlastung', 'Pest im Dorf', 'Soziale Unruhen', 'Inquisition / Hexenverfolgung'];
   const eventStories = [
     'Keine besonderen Vorkommnisse in deinem Land.',
     'Eine Krankheit trifft die Bevölkerung. Ein Hospital verringert die Verluste.',
@@ -18,7 +20,23 @@
     'Eine Dürre schmälert die Ernte um 20 %.',
     'Neue Familien ziehen zu, soweit dein Land noch Platz bietet. Sie müssen bereits in diesem Jahr versorgt werden.',
     'Schädlinge vernichten einen Teil der Kornvorräte. Kornspeicher verringern den Verlust.',
-    'Ein Schatzfund bereichert die Landeskasse.'
+    'Ein Schatzfund bereichert die Landeskasse.',
+    'Ratten befallen den Kornspeicher. Nach der Ernte gehen 10 % des vorhandenen Korns verloren, höchstens 600 Korn.',
+    'Ein Brand an der Mühle mindert die Ernte um 10 %. Die Reparatur kostet 60 Taler je wirksamer Mühlenstufe. Die Gebäudestufe bleibt erhalten.',
+    'Eine Krise an der Markthalle verursacht Kosten von 80 Talern je wirksamer Stufe.',
+    'Bei mindestens 1.000 Einwohnern kann das Hospital überlastet werden. Die zusätzliche Versorgung kostet 50 Taler je wirksamer Hospitalstufe.',
+    'Eine Pest trifft das Dorf. Sie kostet 3 % der Einwohner, mit Hospital ab Stufe 2 noch 2 %. Mindestens 100 Menschen bleiben; die Zufriedenheit sinkt um bis zu 2 Punkte.',
+    'Bei einer Zufriedenheit unter 55 kommt es zu Unruhen am Palast. Sie kosten 80 Taler je wirksamer Palaststufe und bis zu 4 Zufriedenheitspunkte.',
+    'Inquisition und Hexenverfolgung erschüttern das Land mit seiner Kirche. Die Bevölkerung verliert 1 % ihrer Einwohner, höchstens 20; mindestens 100 bleiben. Die Zufriedenheit sinkt um bis zu 4 Punkte.'
+  ];
+  const buildingRisks = [
+    'Rattenplage: Verlust von 10 % des Korns nach der Ernte, höchstens 600 Korn.',
+    'Mühlenbrand: 10 % weniger Ernte und 60 Taler Reparatur je wirksamer Stufe.',
+    'Marktkrise: Kosten von 80 Talern je wirksamer Stufe.',
+    'Hospitalüberlastung ab 1.000 Einwohnern: Kosten von 50 Talern je wirksamer Stufe.',
+    'Pest im Dorf: 3 % Einwohnerverlust, mit Hospital ab Stufe 2 noch 2 %; mindestens 100 Einwohner bleiben. Bis zu 2 Zufriedenheitspunkte gehen verloren.',
+    'Soziale Unruhen bei Zufriedenheit unter 55: Kosten von 80 Talern je wirksamer Stufe und bis zu 4 Zufriedenheitspunkten.',
+    'Inquisition / Hexenverfolgung: Verlust von 1 % der Einwohner, höchstens 20; mindestens 100 bleiben. Bis zu 4 Zufriedenheitspunkte gehen verloren.'
   ];
   const imperialEvents = ['', 'Grenzkrieg', 'Reichstribut', 'Hofintrige', 'Reichstag', 'Kaiserhochzeit', 'Friedensvertrag'];
   const imperialStories = ['',
@@ -226,6 +244,39 @@
     return changes.length ? changes.join(' · ') + ' Taler' : 'Anlage 5 % · Kredit 10 %';
   }
 
+  const actionYear = () => world.year <= campaignYears() && world.year % 3 === 0;
+  const tacticName = value => tactics[value] || 'Unbekannte Taktik';
+  const tacticSummary = order => order.tactic ? `${tacticName(order.tactic)} → ${names[order.target] || 'Ziel wählen'} · 40 Taler` : 'Nichts tun · 0 Taler';
+
+  function publicTactics() {
+    const lastYear = Math.floor((world.year - 1) / 3) * 3;
+    if (!lastYear) return '<p class="muted small">Noch keine abgeschlossene Aktionsphase.</p>';
+    if (!Array.isArray(world.lastTactic)) return '<p class="muted small">Für diesen älteren Stand sind keine öffentlichen Taktiken gespeichert.</p>';
+    return `<details class="details"><summary>Öffentliche Taktiken · letzte Aktionsphase</summary>
+      ${stats(names.map((name, i) => [name, tacticName(world.lastTactic[i])]))}
+      <p class="muted small">Nur ausgeführte, finanzierte Taktiken der letzten Phase. Bei alten Spielständen kann diese Historie fehlen und als „Nichts tun“ erscheinen. Aktuelle gegnerische Aufträge bleiben verdeckt.</p></details>`;
+  }
+
+  function openTactics() {
+    draft = collectDraft();
+    openModal('Aktionen zwischen den Häusern', `<p>Alle drei Jahre wählen die Häuser gleichzeitig und verdeckt. Intrige schlägt Geleitschutz, Geleitschutz schlägt Handelsboykott, Handelsboykott schlägt Intrige. Jede aktive Taktik schlägt „Nichts tun“.</p>
+      <p class="small">Die eigene Taktik greift ein anderes Haus an und verteidigt zugleich. Nach allen Jahreskosten und Pflichtverkäufen werden zuerst die finanzierbaren Gebühren von je 40 Talern bezahlt. Mit weniger Kasse entfällt die Aktion einschließlich ihrer Abwehr. Gleichstand oder Unterlegenheit kosten ebenfalls 40 Taler.</p>
+      <p class="small">Pro Ziel wirkt höchstens ein überlegener Angriff: Für jedes Ziel wechselt der Vorrang von Phase zu Phase unter seinen drei Gegnern. Weitere überlegene Angriffe erhalten ihre 40 Taler zurück, behalten aber ihre Abwehr. Ein Treffer vernichtet höchstens 80 Taler der verbliebenen Zielkasse, ohne Geldtransfer oder neue Schulden.</p>
+      ${publicTactics()}
+      ${actionYear() ? `<form id="tactic-orders"><div class="fields">
+        <label class="field"><span>Deine verdeckte Taktik</span><select name="tactic">${tactics.map((name, i) => option(i, `${name} · ${i ? 40 : 0} Taler`, 'tactic')).join('')}</select></label>
+        <label class="field"><span>Gegen welches Haus?</span><select name="target">${option(255, 'Ziel wählen', 'target')}${names.map((name, i) => i === active ? '' : option(i, name, 'target')).join('')}</select><small>Bei „Nichts tun“ entfällt das Ziel.</small></label>
+      </div><div class="actions">${action('Abbrechen', 'close-dialog')}<button type="submit" class="primary">Übernehmen</button></div></form>`
+      : `<p class="notice">Nächste Aktionsphase: Jahr ${Math.ceil(world.year / 3) * 3}.</p><div class="actions">${action('Schließen', 'close-dialog')}</div>`}`);
+  }
+
+  function applyTactic() {
+    const fields = new FormData(get('tactic-orders'));
+    draft.tactic = Number(fields.get('tactic'));
+    draft.target = draft.tactic ? Number(fields.get('target')) : 255;
+    modal.close(); render(); get('tactic-trigger').focus();
+  }
+
   function openFinance() {
     draft = collectDraft();
     const player = world.player[active];
@@ -278,7 +329,7 @@
       `Ernte +${level * 15} %`,
       `Einkommen +${level * 65} Taler/Jahr`,
       `Krankheitsverlust ${4 - level} % statt 4 %`,
-      `Normalbedarf −${level * 5} %, gesundes Wachstum +${level} ${level === 1 ? 'Prozentpunkt' : 'Prozentpunkte'}`,
+      `Normalbedarf −${level * 8} %, gesundes Wachstum +${format(level / 2)} ${level === 2 ? 'Prozentpunkt' : 'Prozentpunkte'}`,
       `Reichsverwalter +${level * 5} Jahrespunkte, höchstens 100`,
       `Zufriedenheit +${level}/Jahr, höchstens 100`
     ][index];
@@ -291,15 +342,17 @@
       'Jede Stufe erhöht die Ernte um 15 % des Grundertrags. Stufe 3 liefert damit 45 % mehr Korn. Arbeitskräfte, Saatgut, Wetter und freie Anbaufläche bestimmen weiterhin die Ernte.',
       'Jede Stufe bringt jährlich 65 Taler zusätzlich zu den Steuern. Stufe 3 liefert 195 Taler im Jahr.',
       'Bei einem Krankheitsereignis sinkt der Bevölkerungsverlust von 4 % ohne Hospital um 1 Prozentpunkt je Stufe: auf 3 %, 2 % oder 1 %. Das Hospital verhindert das Ereignis nicht.',
-      'Jede Stufe senkt den normalen Nahrungsbedarf um 5 % der Einwohnerzahl. Die gewählte Ration bezieht sich auf diesen verringerten Bedarf. Bei gesunder, wachsender Bevölkerung kommt je Stufe 1 Prozentpunkt Geburtenwachstum hinzu; Schulden und die Bevölkerungskapazität begrenzen den Zuwachs weiterhin.',
+      'Jede Stufe senkt den normalen Nahrungsbedarf um 8 % der Einwohnerzahl. Auf Stufe 3 bleiben 76 % Normalbedarf. Die gewählte Ration bezieht sich auf diesen verringerten Bedarf. Bei gesunder, wachsender Bevölkerung kommen je Stufe 0,5 Prozentpunkte Geburtenwachstum hinzu, höchstens 1,5 Prozentpunkte; Schulden und die Bevölkerungskapazität begrenzen den Zuwachs weiterhin.',
       'Jede Stufe erhöht den Jahresbeitrag für den Reichsverwalter um bis zu 5 Punkte, insgesamt höchstens 100 Jahrespunkte. Die Kurfürstenwertung mittelt die letzten fünf abgeschlossenen Jahre; der Bonus erhöht sie deshalb nicht sofort um den ganzen Jahresbetrag.',
       'Jede Stufe erhöht die Zufriedenheit jährlich um 1 Punkt, höchstens auf 100. Die Gutschrift erfolgt vor der Bevölkerungsentwicklung. Der Jahresbericht zeigt nur die tatsächlich gutgeschriebenen Punkte.'
     ];
     return `<p class="muted small">${names[who]}: ${format(player.land)} Land insgesamt, ${format(player.buildingLand)} bebaut, ${format(player.farmland)} für Korn frei. Für die Ernte müssen außerdem Arbeitskräfte und Saatgut reichen.</p>
       <p class="small">Ein Ausbau oder ein Verkauf pro Jahr, höchstens Stufe 3. Ein Ausbau belegt sofort Fläche; Wirkung und Unterhalt beginnen im Folgejahr. Gebaut wird nach dem Handel, wenn Geld und freie Fläche reichen und der Kredit das Limit nicht übersteigt. Beim Verkauf geht die höchste Stufe für 60 % ihres Baupreises zurück; ihr Land wird sofort frei. Der Verkauf findet vor den Bankaufträgen und dem Handel statt. Die Kasse muss bereits zu Jahresbeginn Platz für den ganzen Erlös haben (höchstens 60.000 Taler). Sonst erst Geld anlegen oder ausgeben und im Folgejahr verkaufen. Bebautes Land kann nicht verkauft werden; mindestens 50 Land bleiben erhalten.</p>
+      <p class="small">In Ereignisjahren können selten gebäudeabhängige Risiken das gewöhnliche Landesereignis ersetzen. Höhere Gebäudestufen erhöhen die Wahrscheinlichkeit. Ein Neubau zählt dafür erst im Folgejahr; ein freiwilliger Verkauf senkt das Risiko sofort. Die Ereignisse zerstören keine Gebäudestufen.</p>
       <div class="building-guide">${buildings.map((name, index) => `<section aria-labelledby="building-${index}-title">
         <h3 id="building-${index}-title">${name} <span class="muted small">Aktuell Stufe ${player.building[index]}</span></h3>
         <p>${effects[index]}</p>
+        <p class="small"><strong>Seltenes Risiko:</strong> ${buildingRisks[index]}</p>
         <p><strong>Jeder Ausbau benötigt ${buildingLand[index]} zusätzliches Land.</strong></p>
         <div class="table-wrap"><table aria-label="${name}: Ausbaukosten und Landbedarf">
           <thead><tr><th scope="col">Stufe</th><th scope="col" class="numeric">Bau / Verkauf<br><small>Taler</small></th><th scope="col" class="numeric">Unterhalt<br><small>Taler/Jahr</small></th><th scope="col" class="numeric">Belegt<br><small>Land gesamt</small></th></tr></thead>
@@ -328,6 +381,7 @@
         <section class="panel plan-form" aria-labelledby="orders-title">
           <h2 id="orders-title">Jahresaufträge</h2>
           <form id="orders">
+            <input type="hidden" name="tactic" value="${draft.tactic || 0}"><input type="hidden" name="target" value="${draft.target ?? 255}">
             <div class="fields">
               ${numericField('tax', 'Steuern (%)', 0, 40, '0–40 %')}
               <label class="field"><span>Versorgung</span>
@@ -346,11 +400,13 @@
                 <small id="finance-hint">${financeSummary(draft)}</small>
               </div>
             </div>
+            ${actionYear() ? `<small id="tactic-hint">Verdeckt: ${tacticSummary(draft)}</small>` : ''}
             <div class="plan-actions">
               <div class="actions" role="group" aria-label="Planungshilfen">
                 ${action('Bestand', 'inspect-stock', false, 'class="plan-stock-trigger"')}
                 ${action('Markt', 'inspect-market')}
                 ${action('Reich & Wahl', 'inspect-council')}
+                ${action('Aktion', 'tactics', false, `id="tactic-trigger"${actionYear() ? ' aria-describedby="tactic-hint"' : ''}`)}
               </div>
               <div class="actions">
                 ${ranked?.run ? '' : action('Vorschau', 'preview')}
@@ -477,7 +533,7 @@
     const regular = report.event || 0;
     const imperial = report.imperialEvent || 0;
     return `<div class="event-report">
-      <section aria-label="Landesereignis"><h3>${events[regular]}</h3><p>${eventStories[regular]}</p>
+      <section aria-label="Landesereignis"><h3>${events[regular] || 'Landesereignis'}</h3><p>${eventStories[regular] || 'Die erfassten Auswirkungen stehen in diesem Jahresbericht.'}</p>
         ${regular ? `<p class="event-effects">${eventEffects(report, 'event')}</p>` : ''}</section>
       ${imperial ? `<section aria-label="Reichsereignis"><h3>Reichsereignis · ${imperialEvents[imperial]}</h3><p>${imperialStories[imperial]}</p><p class="event-effects">${eventEffects(report, 'imperial')}</p></section>` : ''}
       ${report.courtCost || report.imperialIncome ? `<section aria-label="Kaiserliches Einkommen und Hofstaat"><h3>Kaiserhaus und Hofstaat</h3>
@@ -492,6 +548,24 @@
     return `<details class="details imperial-news"><summary>Aus dem Kaiserhaus · ${news.map(({ report, index }) => `${names[index]}: ${imperialEvents[report.imperialEvent]}`).join(' · ')}</summary>
       <div class="event-report">${news.map(({ report, index }) => `<section><h3>${names[index]} · ${imperialEvents[report.imperialEvent]}</h3><p>${imperialStories[report.imperialEvent]}</p><p class="event-effects">${eventEffects(report, 'imperial')}</p></section>`).join('')}</div>
     </details>`;
+  }
+
+  function actionReport(report) {
+    if ((world.year - 1) % 3 !== 0) return '';
+    if (!Number.isInteger(report.actionResult)) return '<p class="muted small">Dieser ältere Bericht enthält keine Aktionsdetails.</p>';
+    const results = ['Nichts unternommen', 'Abgewehrt: gleiche oder überlegene Gegentaktik', 'Durchgesetzt',
+      'Ziel bereits getroffen · 40 Taler erstattet', 'Nicht ausgeführt: Kasse reicht nicht für 40 Taler'];
+    return `<section aria-label="Aktionsphase"><h3>Verdeckte Aktionen · Ergebnis</h3>
+      <p>${results[report.actionResult] || 'Ergebnis unbekannt'}</p>
+      ${stats([['Deine Taktik', tacticName(report.tactic)], ['Dein Ziel', names[report.target] || 'Kein Ziel'],
+        ['Aktionsgebühr · tatsächlich', format(report.actionCost) + ' Taler'],
+        ['Schaden am Ziel · kein Geldgewinn', format(report.actionDamage) + ' Taler'],
+        ['Eigener Schaden durch Angriffe', format(report.actionLoss) + ' Taler'],
+        ['Angreifendes Haus', names[report.actionAttacker] || 'Keines']])}
+      <p class="muted small">Gebühr und eigener Schaden sind bereits in den Jahreskosten enthalten. Ein durchgesetzter Angriff kann bei leerer Zielkasse 0 Taler Schaden verursachen.</p>
+      <details class="details"><summary>Jetzt öffentliche Aktionen aller Häuser</summary>
+        ${reports.map((r, i) => Number.isInteger(r.actionResult) ? `<p><strong>${names[i]}:</strong> ${tacticName(r.tactic)}${r.target < names.length ? ` → ${names[r.target]}` : ''} · ${results[r.actionResult] || 'Ergebnis unbekannt'} · Gebühr ${format(r.actionCost)} Taler · Schaden am Ziel ${format(r.actionDamage)} Taler</p>` : '').join('')}
+      </details></section>`;
   }
 
   function renderReport() {
@@ -510,6 +584,7 @@
         ${populationReport(report, player)}
         ${buildingReport(report)}
         ${financeReport(report, player)}
+        ${actionReport(report)}
         ${eventReport(report)}
         ${imperialNews(who)}
         <p class="muted">Ausgeführter Handel · ${signed(report.traded[0])} Korn · ${signed(report.traded[1])} Land</p>
@@ -627,7 +702,7 @@
     const request = collectDraft();
     const normalized = engine.normalize(active, request);
     const {player, report} = engine.preview(active, normalized);
-    openModal('Vorschau', `<p class="muted small">Normale Ernte, vollständiger Handel, keine Zufallsereignisse.</p>
+    openModal('Vorschau', `<p class="muted small">Normale Ernte, vollständiger Handel, keine Zufallsereignisse. Wirtschaftliche Vorschau ohne Aktionen: Aktionsgebühren, Abwehr und gegnerische Schäden sind nicht eingerechnet.</p>
       ${hasChanges(request, normalized) ? '<p class="notice small">Die Vorschau rechnet mit den zulässigen Auftragsmengen.</p>' : ''}
       ${stats([['Ernte', format(report.harvest) + ' Korn'], ['Nahrung · ausgegeben / geplant', format(report.food) + ' / ' + format(report.need) + ' Korn'], ['Versorgung · Normalbedarf', report.coverage + ' %'], ['Taler zum Jahresende', format(player.cash)], ['Korn zum Jahresende', format(player.grain)], ['Einwohneränderung gesamt', signed(report.population)], ['Zufriedenheit', player.happy + ' / 100']])}
       ${populationReport(report, player)}
@@ -640,10 +715,12 @@
     draft = collectDraft();
     const normalized = engine.normalize(active, draft);
     if (hasChanges(draft, normalized)) {
-      const fields = {grain: 'Korn', land: 'Land', loan: 'Kredit / Tilgung', deposit: 'Anlage / Abhebung', build: 'Ausbau', sell: 'Gebäudeverkauf', tax: 'Steuern', ration: 'Versorgung'};
+      const fields = {grain: 'Korn', land: 'Land', loan: 'Kredit / Tilgung', deposit: 'Anlage / Abhebung', build: 'Ausbau', sell: 'Gebäudeverkauf', tax: 'Steuern', ration: 'Versorgung', tactic: 'Taktik', target: 'Ziel'};
       const changes = Object.keys(normalized).filter(field => draft[field] !== normalized[field]).map(field => {
         const value = field === 'build' ? buildings[normalized[field]] || 'Kein Ausbau'
-          : field === 'sell' ? buildings[normalized.sell - 1] || 'Kein Verkauf' : signed(normalized[field]);
+          : field === 'sell' ? buildings[normalized.sell - 1] || 'Kein Verkauf'
+          : field === 'tactic' ? tacticName(normalized.tactic)
+          : field === 'target' ? names[normalized.target] || 'Kein Ziel' : signed(normalized[field]);
         return fields[field] + ' ' + value;
       });
       draft = normalized;
@@ -658,6 +735,7 @@
     openModal('Aufträge abgeben?', `<p>${names[active]} · Regierungsjahr ${world.year}</p>
       ${stats([
         ['Steuern', normalized.tax + ' %'], ['Versorgung', normalized.ration + ' %'],
+        ...(actionYear() ? [['Verdeckte Aktion', tacticSummary(normalized)]] : []),
         ['Kornhandel', signed(normalized.grain)], ['Landhandel', signed(normalized.land)],
         ['Kredit / Tilgung', signed(normalized.loan) + ' Taler'], ['Anlage / Abhebung', signed(normalized.deposit) + ' Taler'],
         ['Gebäude', normalized.sell ? `${buildings[normalized.sell - 1]} verkaufen · +${format(engine.saleValue(active, normalized.sell - 1))} Taler`
@@ -690,7 +768,7 @@
 
   async function settle() {
     if (ranked?.run) {
-      await ranked.send({ type: 'year', order: { ...submitted[0], ruleVersion: 5 } });
+      await ranked.send({ type: 'year', order: { ...submitted[0], ruleVersion: 8 } });
       return;
     }
     const orders = world.player.map((player, index) => player.human ? submitted[index] : engine.aiOrder(index));
@@ -776,6 +854,7 @@
     begin: startPlanning,
     'take-seat': takeSeat,
     finance: openFinance,
+    tactics: openTactics,
     preview: previewOrder,
     'inspect-stock': () => openModal('Zu Jahresbeginn', holdings(world.player[active]) + `<div class="actions">${action('Schließen', 'close-dialog')}</div>`),
     'inspect-buildings': who => openModal('Gebäude und Landbedarf', buildingPanel(who === undefined ? active : Number(who)) + `<div class="actions">${action('Schließen', 'close-dialog')}</div>`),
@@ -816,6 +895,7 @@
   modalContent.addEventListener('submit', event => {
     event.preventDefault();
     if (!ranked?.locked && event.target.id === 'finance-orders') applyFinance();
+    if (!ranked?.locked && event.target.id === 'tactic-orders') applyTactic();
   });
 
   function serverReports(run) {
@@ -839,7 +919,7 @@
       render();
       if (typeof OnekoGameRun === 'undefined') return;
       ranked = OnekoGameRun.mount({
-        game: 'kaiser-iii', ruleVersion: 5, host: get('ranked-controls'),
+        game: 'kaiser-iii', ruleVersion: 8, host: get('ranked-controls'),
         description: 'Rangliste · 60 Jahre und zwei Generationen mit Adlerfels gegen drei Computerfürsten. Die Wahlpunkte nach Jahr 30 und 60 zählen zusammen, bis zu 1.000 Punkte.',
         onStart() {
           freeBackup = { snapshot: engine.save(), phase, view, world, humanSeats, preferences,

@@ -1,0 +1,64 @@
+{
+  "version": 7,
+  "status": "Final approved before evaluation. No parameter tuning after independent outcomes.",
+  "sampling_seed": 2026120707,
+  "holdout_seeds": 300,
+  "excluded_prior_seeds": 3700,
+  "seed_exclusions": [
+    "build/balance/seeds.txt",
+    "build/balance/holdout-seeds.txt",
+    "build/balance-v6/train-seeds.txt",
+    "build/balance-v6/final3/holdout/seeds.txt",
+    "build/balance-v7/train-seeds.txt"
+  ],
+  "paired_v6_seeds": 300,
+  "village_counterfactual_seeds": 300,
+  "compositions_per_seed": {
+    "mixed": 36,
+    "duel": 18,
+    "homogeneous": 3
+  },
+  "changes": {
+    "village_food_percent_per_level": 8,
+    "village_growth_percentage_points_per_level": 0.5,
+    "village_cost_base": 300,
+    "village_upkeep_base": 6,
+    "village_land_per_level": 25,
+    "administrator_storage_preference": 1,
+    "other_preferences": 5
+  },
+  "source_status": "Local only; no commit/push/deploy or live access",
+  "core_hashes": {
+    "sources/ai.c": "f70d20f826a4063c3a4c07265c7332bfac000a18d627d0a56fa0b373c9dbce29",
+    "sources/ai_masked.c": "087ba293343fd270865d428e41701a423fa66160495862067e3e347c47bcf9c7",
+    "sources/game.h": "87e3a9449950e8ead852ed7863a5b66bb2bd151e373649c205efac94f7e63611",
+    "sources/rules.c": "29dae84d7d7a9e629f3f43d53ac4a16accc3fe8a73a9816212cf43608d97670a",
+    "sources/save.c": "a6f10312f8658421eb5bd40f3ad98d2731b6bc0428acb7f235bf2570fb980cdd",
+    "sources/save.h": "4f8d44b285f08d1f5a7722c78314a22a582fd7126b935a65965734232c448b2c"
+  },
+  "study_sha256": "32729292ea5f46b73debd66f611746c51c1c0c5e45648b2f1c784c67f82d2a91",
+  "v6_baseline_hashes": {
+    "players.csv": "56cb5d41353da384bf5dd4e9862183628323d5cf933125635ac5f9d4bb6537ff",
+    "buildings.csv": "6345f926e8b9e6d4173c623df47ef26e5c05e8f94dc2c9cada1708bd7504b22e",
+    "seeds.txt": "3bb527bf271e1ba251157daa32c1d50c5aef9178152b6cfb2e5b287c859d4d55"
+  },
+  "native_wasm_parity_sha256": "3ca0cab1fad663abe07808343f0bef5bca1d6733a7deaef9d87e88c1102cd2c1",
+  "counterfactual_direction": "focal AI excludes village before evaluating alternatives minus unmodified frozen baseline",
+  "v6_frozen_source_hashes": {
+    "ai.c": "aa3a7e02b4de776924ddda4a157548caee217d0217d0dd878bf12859e5b3430e",
+    "game.h": "af187f319785aeb8dc090d7f685b1836cc77eb9f0fe4f207d2b857723a3ec94a",
+    "rules.c": "3fdd116d0b4a1427e3f2efe41716e556b9399260246ded7f7d619581c8585347",
+    "save.c": "a6f10312f8658421eb5bd40f3ad98d2731b6bc0428acb7f235bf2570fb980cdd",
+    "save.h": "4f8d44b285f08d1f5a7722c78314a22a582fd7126b935a65965734232c448b2c"
+  },
+  "expected_csv_sha256": {
+    "baseline-v6/buildings.csv": "6345f926e8b9e6d4173c623df47ef26e5c05e8f94dc2c9cada1708bd7504b22e",
+    "baseline-v6/players.csv": "56cb5d41353da384bf5dd4e9862183628323d5cf933125635ac5f9d4bb6537ff",
+    "holdout/buildings.csv": "e772fb893daa68fea232de50f2cdac8b6006f741e9138e0ec85bceaf4c1bf2ff",
+    "holdout/counterfactual.csv": "0074ed2345a245b652e9b677ea9429703cfd110c1596c0715e910ce0de802fd5",
+    "holdout/players.csv": "58e8e0190f932208f074b4896fa13d2d14559095d10ca86fe60e2787aaacade5",
+    "paired-v6/buildings.csv": "69f43f0c3736c041009f101a86aab17aed91ab9fe53a5148351092b4e628ee4f",
+    "paired-v6/counterfactual.csv": "ba1ed7b59572a1bf73fdd51826e23af45f0a393c0c8be371234ef36330c804be",
+    "paired-v6/players.csv": "67b2ab85d2cc425134e4d0ab95e618ffd088227539f64a2d6a79be9ed7d3eaf7"
+  }
+}

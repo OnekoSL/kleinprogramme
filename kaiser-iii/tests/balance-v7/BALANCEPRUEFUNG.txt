@@ -1,0 +1,128 @@
+KAISER III v7 — LOKALE BALANCEPRÜFUNG ÜBER 60 JAHRE
+
+ERGEBNIS
+Das Dorf bringt unter der getesteten KI jetzt einen klaren Vorteil bei den Gesamtwahlpunkten.
+Ohne Dorf verliert ein Haus im Mittel etwa 9 bis 10 Punkte über beide Wahlen. Ein verlässlicher
+zusätzlicher Kronengewinn durch das Dorf ist dagegen mit diesen Daten nicht nachgewiesen.
+Der Verwaltervorteil wurde deutlich kleiner; ein Restvorteil bleibt. Exakte Gleichheit war kein Ziel.
+
+UMGESETZTE LOKALE REGELN
+Dorf je Stufe: 8 % weniger Normalbedarf, 0,5 Prozentpunkte zusätzliches gesundes Wachstum.
+Auf Stufe 3 bleiben 76 % Normalbedarf; der Wachstumsbonus ist höchstens 1,5 Prozentpunkte.
+Baukosten 300 × Stufe², Unterhalt 6 × Stufe² und 25 Land je Ausbau bleiben unverändert.
+Die KI bewertet die höhere Nahrungseinsparung; ihre Speicher-Vorliebe als Verwalter sinkt von 5 auf 1.
+Die übrigen Vorlieben bleiben 5. Keine Änderung an Grundsteuer oder Kurfürsten-Nahrungswertung.
+
+UNABHÄNGIGER PRÜFLAUF
+300 neue Seeds, je 36 gemischte, 18 Zweiertyp- und 3 homogene Aufstellungen: 17.100 volle Partien.
+In der gemischten Tabelle hat jeder Typ genau 14.400 Starts. Geteilte Kronen zählen anteilig.
+Anteile aller Kronen summieren sich je Wahl auf 100 %. 95%-Konfidenzintervalle in Klammern.
+Typ | Krone nach 30 Jahren % | Krone nach 60 Jahren % | Gesamtwahlpunkte (max. 1.000)
+Verwalter | 34,57 [33,79; 35,36] | 34,88 [34,03; 35,74] | 734,44 [733,16; 735,45]
+Kaufmann | 31,47 [30,29; 32,67] | 33,16 [32,10; 34,21] | 733,43 [732,12; 734,48]
+Reformer | 33,96 [32,82; 35,09] | 31,96 [30,64; 33,25] | 734,03 [732,75; 735,04]
+
+RESTUNTERSCHIEDE BEIDER WAHLEN
+Differenz der Kronenanteile, Prozentpunkte; zusätzlich simultanes 95%-Intervall über alle drei Typenpaare.
+Wahl nach 30 Jahren:
+Verwalter minus Kaufmann: 3,097 [1,468; 4,755]; simultan [1,154; 5,040]
+Verwalter minus Reformer: 0,611 [-0,931; 2,157]; simultan [-1,216; 2,438]
+Kaufmann minus Reformer: -2,486 [-4,644; -0,296]; simultan [-5,042; 0,070]
+Wahl nach 60 Jahren:
+Verwalter minus Kaufmann: 1,716 [0,272; 3,171]; simultan [0,003; 3,429]
+Verwalter minus Reformer: 2,914 [0,998; 4,846]; simultan [0,650; 5,177]
+Kaufmann minus Reformer: 1,198 [-0,988; 3,426]; simultan [-1,405; 3,800]
+Der untere simultane Rand für Verwalter gegen Kaufmann bei Jahr 60 liegt sehr nahe null. Die Größenordnung
+ist aussagekräftiger als eine harte Trennung nach statistischer Signifikanz.
+
+GEPAARTER VORHER-NACHHER-VERGLEICH
+v6 und v7 verwenden dieselben 300 früheren v6-Prüfseeds, Aufstellungen und Sitzplätze.
+Das misst das gesamte neue Paket; Nahrungseinsparung, Wachstum und Vorliebe sind nicht isoliert.
+Typ | Kronenanteil60 v6 % | Kronenanteil60 v7 % | Änderung pp | Änderung Gesamtwahlpunkte
+Verwalter | 37,53 [36,34; 38,77] | 34,03 [33,25; 34,81] | -3,50 [-4,93; -2,12] | 13,97 [13,33; 14,60]
+Kaufmann | 30,64 [29,61; 31,66] | 32,20 [31,20; 33,17] | 1,57 [0,34; 2,78] | 14,84 [14,16; 15,51]
+Reformer | 31,83 [30,67; 32,97] | 33,76 [32,56; 34,96] | 1,93 [0,38; 3,48] | 14,68 [13,95; 15,40]
+Änderung des Typenabstands (v7 minus v6), simultane 95%-Intervalle in Prozentpunkten:
+Verwalter minus Kaufmann: -5,065 pp; [-7,543; -2,586]
+Verwalter minus Reformer: -5,431 pp; [-8,615; -2,247]
+
+DORF-GEGENPROBE AUF DEN 300 NEUEN SEEDS
+43.200 zusätzliche vollständige Partien. Jeweils nur ein Haus darf kein Dorf wählen; die KI
+bewertet ihre übrigen Möglichkeiten neu. Gleicher Ausgangsseed und gleiche Aufstellung.
+Alle folgenden Änderungen sind OHNE Dorf minus MIT Dorf. Negative Punkte bedeuten Dorfvorteil.
+Wahldelta: anteilige Kronengutschrift je Hausstart, nicht Anteil aller Kronen; nicht mit 4/3 skaliert.
+Typ | Änderung Gesamtwahlpunkte | Kronengutschrift60 pp | simultanes Intervall der Kronendifferenz
+Verwalter | -9,89 [-10,40; -9,38] | -0,90 [-2,82; 1,08] | [-3,188; 1,380]
+Kaufmann | -10,13 [-10,64; -9,62] | -2,00 [-3,92; -0,05] | [-4,286; 0,295]
+Reformer | -9,21 [-9,71; -8,71] | 0,99 [-1,14; 3,13] | [-1,529; 3,501]
+Alle drei simultanen Kronenintervalle enthalten null. Ein Punktegewinn garantiert keine Krone:
+Die Wahl vergleicht mehrere Kurfürstenwertungen und relative Leistungen der Häuser.
+
+WANN UND WIE DAS DORF GENUTZT WIRD
+Typ | jemals gebaut % | erstes Baujahr Median [25%;75%] | wirksame Stufe G1/G2 | Endstufe30/60
+Verwalter | 92,95 [91,08; 94,65] | 25 [23;28] | 0,161/1,166 | 0,804/1,691
+Kaufmann | 92,42 [90,51; 94,14] | 25 [23;28] | 0,155/1,155 | 0,786/1,679
+Reformer | 92,76 [90,81; 94,53] | 25 [23;28] | 0,157/1,166 | 0,804/1,698
+Wirksame Stufen sind Jahresanfangsbestände, gemittelt über je 30 Jahre. Ein Neubau wirkt erst
+im Folgejahr. Der Median des ersten Dorfbaus lag in der früheren v6-Prüfung bei Jahr 36.
+Typ | gesparter Normalbedarf in G2 (Korn) | zusätzliche Geburten in G2 | Dorf-Baukosten gesamt | Unterhaltslast gesamt
+Verwalter | 7963,95 [7775,77; 8143,28] | 486,00 [474,11; 497,35] | 1193,1 | 332,2
+Kaufmann | 7877,92 [7690,59; 8053,54] | 480,02 [467,95; 491,30] | 1183,0 | 327,6
+Reformer | 7969,46 [7772,59; 8150,16] | 486,63 [474,32; 498,31] | 1202,9 | 332,2
+Unterhalt ist die errechnete Verpflichtung, nicht zwingend eine Zahlung aus vorhandener Kasse.
+
+VERSORGUNG UND ZWANGSVERKÄUFE
+Typ | Hungerjahre je 60 Jahre | mindestens ein Hungerjahr % | zwangsverkaufte Gebäudestufen je 60 Jahre
+Verwalter | 0,0239 [0,0004; 0,0694] | 0,361 [0,028; 0,847] | 0,0000 [0,0000; 0,0000]
+Kaufmann | 0,0267 [0,0005; 0,0744] | 0,479 [0,035; 1,104] | 0,0000 [0,0000; 0,0000]
+Reformer | 0,0237 [0,0003; 0,0693] | 0,361 [0,021; 0,854] | 0,0000 [0,0000; 0,0000]
+Hunger bedeutet Versorgung unter 95 %. Im neuen gemischten Prüflauf wurde keine Gebäudestufe
+zwangsverkauft. Das beweist nicht, dass Verwertung unmöglich ist: Im gepaarten Lauf kommen
+weiterhin sehr seltene Fälle vor. Ein Bootstrap-Intervall [0;0] bei keiner Beobachtung ist kein
+belastbares oberes Risikolimit. Die gepaarten Hungeränderungen schließen bei allen Typen null ein.
+
+DIREKTER VERGLEICH MIT JE ZWEI HÄUSERN PRO TYP
+Je Paar 1.800 Partien, alle sechs 2-gegen-2-Sitzanordnungen. Anteil beider Häuser zusammen, Referenz 50 %.
+Verwalter gegen Kaufmann: Kronenanteil Verwalter J30 53,50 [52,08; 54,97] %, J60 51,75 [50,44; 53,08] %.
+Verwalter gegen Reformer: Kronenanteil Verwalter J30 50,53 [49,19; 51,89] %, J60 52,44 [50,92; 54,06] %.
+Kaufmann gegen Reformer: Kronenanteil Kaufmann J30 47,11 [45,22; 48,97] %, J60 50,11 [48,36; 51,89] %.
+
+SITZPLATZKONTROLLE
+Für gemischte und homogene Partien wurden alle sechs Sitzpaar-Unterschiede zu beiden Wahlen
+mit simultanen 95%-Intervallen je Studie/Wahl geprüft. Alle Intervalle enthalten null.
+Das liefert keinen bestätigten Hinweis auf einen Sitzvorteil und ist kein Beweis exakter Gleichheit.
+
+METHODIK, QUELLEN UND GRENZEN
+Vor der Prüfung: unveränderter v6-Snapshot unter v6-baseline/; Parameterwahl nur anhand gezielter
+Tests und 50 neuen Trainingsseeds. Die 300 neuen Prüfsamen sind disjunkt zu allen 3.700 zuvor
+verwendeten v5/v6- und v7-Trainingsseeds. Auswahl: Python Random(2026120707), Zurückweisung
+früherer Seeds und Duplikate. Nach Sichtung dieser Ergebnisse wurde nicht nachjustiert.
+Das gemischte Turnier verwendet je Seed alle 36 Anordnungen mit jedem Typ mindestens einmal.
+Jeder Typ hat 48 Starts pro Seed und zwölf je Sitz. Dieselben vollständigen Seedblöcke werden
+10.000-mal gebootstrapt (NumPy-Samplingseed 2026120708). Korrelierte Häuser und Anordnungen
+werden nicht als unabhängige Stichproben behandelt. Gepaarte Änderungen behalten Seed,
+Komposition und Sitz zusammen. Typen- und Gegenprobenintervalle kontrollieren jeweils ihre
+angegebene Familie von drei Vergleichen; Sitzintervalle jeweils sechs Vergleiche.
+Die Dorf-Gegenprobe misst die Wirkung der Verfügbarkeit unter dieser KI. Unterschiedliche
+Gebäudebestände können Ereignisse verändern; nach verschiedenen Erstkaisern kann auch die
+Zufallsfolge abweichen. Es ist kein Experiment mit festgehaltenen Ereignisfolgen und keine
+allgemeine Aussage über optimale menschliche Strategien. Es gibt keine vorab definierte
+Äquivalenzgrenze, deshalb keine Behauptung, alle Typen seien gleich stark.
+34.200 neu gerechnete Baselines + 43.200 Gegenproben = 77.400 volle 60-Jahre-Partien.
+5.184.000 feldweise Auftragsvergleiche prüfen die neutrale KI-Maske gegen die Original-KI.
+Die v6-Ausgangsdaten werden zusätzlich aus dem eingefrorenen v6-Core reproduzierbar gehalten.
+Alle Rohdaten bleiben im ignorierten build-Verzeichnis; tests/balance-v7 enthält das kleine
+Reproduktionspaket mit Source-Snapshots, Seeds, Studiencode und Analyse. Die historische
+v6-Studie und tests/balance bleiben unverändert.
+
+Prüfsummen des eingefrorenen v7-Cores:
+sources/ai.c: f70d20f826a4063c3a4c07265c7332bfac000a18d627d0a56fa0b373c9dbce29
+sources/ai_masked.c: 087ba293343fd270865d428e41701a423fa66160495862067e3e347c47bcf9c7
+sources/game.h: 87e3a9449950e8ead852ed7863a5b66bb2bd151e373649c205efac94f7e63611
+sources/rules.c: 29dae84d7d7a9e629f3f43d53ac4a16accc3fe8a73a9816212cf43608d97670a
+sources/save.c: a6f10312f8658421eb5bd40f3ad98d2731b6bc0428acb7f235bf2570fb980cdd
+sources/save.h: 4f8d44b285f08d1f5a7722c78314a22a582fd7126b935a65965734232c448b2c
+Native/C64/WASM-Referenz: 3ca0cab1fad663abe07808343f0bef5bca1d6733a7deaef9d87e88c1102cd2c1
+
+Auswertung rein lokal; keine Livezugriffe, Veröffentlichung oder Git-Push. Direkte Aktionen
+gegen andere Spieler sind nur Vorschläge und nicht Bestandteil dieser Regeln oder Studie.
