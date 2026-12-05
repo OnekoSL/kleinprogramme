@@ -30,7 +30,7 @@ void encode_save(const Game *g, U32 generation, U8 *data)
     for(i=0;i<2;++i) { put16(g->world.price[i]); put16(g->world.supply[i]); put16(g->world.demand[i]); }
     for(i=0;i<4;++i) {
         p=&g->world.player[i];
-        put16(p->people); put16(p->land); put16(p->grain); put16(p->cash); put16(p->debt); put16(p->arrears);
+        put16(p->people); put16(p->land); put16(p->grain); put16(p->cash); put32(p->debt); put16(p->savings);
         put8(p->happy); put8(p->title);
         for(b=0;b<4;++b) put8(p->building[b]);
         put8(p->human); put8(p->persona);
@@ -47,12 +47,12 @@ void encode_save(const Game *g, U32 generation, U8 *data)
 U8 decode_save(const U8 *data, Game *g, U32 *generation)
 {
     U8 i,b,k;
-    U16 crc,size;
+    U16 crc,size,legacy_debt,legacy_arrears;
     Player *p;
     if(data[0]!=0x4b || data[1]!=0x33 || data[2]!=0x53 || data[3]!=0x56) return IO_CORRUPT;
-    if(data[4]!=1 && data[4]!=2 && data[4]!=SAVE_VERSION) return IO_VERSION;
+    if(data[4]<1 || data[4]>SAVE_VERSION) return IO_VERSION;
     size=(U16)data[5]|((U16)data[6]<<8);
-    if(size!=(data[4]==SAVE_VERSION ? SAVE_SIZE : LEGACY_SAVE_SIZE)) return IO_CORRUPT;
+    if(size!=(data[4]==SAVE_VERSION ? SAVE_SIZE : (data[4]==3 ? DYNASTY_SAVE_SIZE : LEGACY_SAVE_SIZE))) return IO_CORRUPT;
     crc=(U16)data[size-2]|((U16)data[size-1]<<8);
     if(checksum(data,size-2)!=crc) return IO_CORRUPT;
     cursor=(U8 *)data+5;
@@ -63,13 +63,19 @@ U8 decode_save(const U8 *data, Game *g, U32 *generation)
     for(i=0;i<2;++i) { g->world.price[i]=get16(); g->world.supply[i]=get16(); g->world.demand[i]=get16(); }
     for(i=0;i<4;++i) {
         p=&g->world.player[i];
-        p->people=get16(); p->land=get16(); p->grain=get16(); p->cash=get16(); p->debt=get16(); p->arrears=get16();
+        p->people=get16(); p->land=get16(); p->grain=get16(); p->cash=get16();
+        if(data[4]==SAVE_VERSION) { p->debt=get32(); p->savings=get16(); }
+        else {
+            legacy_debt=get16(); legacy_arrears=get16();
+            if(legacy_debt>MONEY_MAX || legacy_arrears>MONEY_MAX) return IO_CORRUPT;
+            p->debt=(U32)legacy_debt+legacy_arrears;
+        }
         p->happy=get8(); p->title=get8();
         for(b=0;b<4;++b) p->building[b]=get8();
         p->human=get8(); p->persona=get8();
         for(b=0;b<5;++b) for(k=0;k<5;++k) p->history[b][k]=get8();
     }
-    if(data[4]==SAVE_VERSION) {
+    if(data[4]>=3) {
         g->world.campaign_years=get8(); g->world.last_event_year=get8();
         for(i=0;i<ELECTORS;++i) g->world.first_election.first[i]=get8();
         for(i=0;i<ELECTORS;++i) g->world.first_election.final[i]=get8();
@@ -95,6 +101,11 @@ static U8 read_save_file(const char *name)
     U16 size=SAVE_SIZE;
     memset(buffer,0,SAVE_SIZE);
     err=disk_read(name,buffer,SAVE_SIZE);
+    if(err==IO_CORRUPT) {
+        memset(buffer,0,SAVE_SIZE);
+        size=DYNASTY_SAVE_SIZE;
+        err=disk_read(name,buffer,size);
+    }
     if(err==IO_CORRUPT) {
         memset(buffer,0,SAVE_SIZE);
         size=LEGACY_SAVE_SIZE;

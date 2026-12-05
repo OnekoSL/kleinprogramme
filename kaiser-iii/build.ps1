@@ -20,7 +20,7 @@ try {
 
     New-Item -ItemType Directory -Force -Path build,dist | Out-Null
     $core = @('src\rules.c','src\ai.c','src\save.c')
-    & $compiler -t c64 -Oirs -I src -Wl '-D,__STACKSIZE__=$1000' -m build\kaiser3.map -Ln build\kaiser3.lbl -o dist\kaiser3.prg @core src\disk.c src\main.c
+    & $compiler -t c64 -Ors -I src -Wl '-D,__STACKSIZE__=$1000' -m build\kaiser3.map -Ln build\kaiser3.lbl -o dist\kaiser3.prg @core src\disk.c src\main.c
     if ($LASTEXITCODE -ne 0) { throw 'C64-Build fehlgeschlagen.' }
     $labels = Get-Content -LiteralPath build\kaiser3.lbl
     $startMatch = [regex]::Match(($labels -join "`n"), '(?m)^al\s+([0-9A-Fa-f]+)\s+\.__BSS_RUN__')
@@ -38,7 +38,7 @@ try {
         $_.Hash.ToLowerInvariant() + '  ' + [System.IO.Path]::GetFileName($_.Path)
     } | Set-Content -LiteralPath dist\SHA256SUMS -Encoding ascii
     if ($Test) {
-        & $compiler -t sim6502 -Oirs -I src -m build\tests.map -o build\tests.prg @core tests\test.c
+        & $compiler -t sim6502 -Ors -I src -m build\tests.map -o build\tests.prg @core tests\test.c
         if ($LASTEXITCODE -ne 0) { throw 'Test-Build fehlgeschlagen.' }
         & $simulator build\tests.prg "$Campaigns" | Tee-Object -FilePath build\tests.txt
         if ($LASTEXITCODE -ne 0) { throw 'Tests fehlgeschlagen.' }

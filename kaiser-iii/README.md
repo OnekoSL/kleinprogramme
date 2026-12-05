@@ -9,7 +9,7 @@ Die übrigen Fürsten übernimmt der Computer mit drei verschiedenen Strategien.
 
 Öffne [web/index.html](web/index.html) in einem aktuellen Browser. Die Partie
 läuft offline und verwendet den gemeinsamen C-Regelquelltext in der aktuellen
-Version 3 mit 60 Jahren. Die mitgelieferte C64-Diskette verwendet dieselben
+Version 4 mit 60 Jahren und Bankanlagen. Die mitgelieferte C64-Diskette verwendet dieselben
 Regeln und wurde am 5. Dezember 2026 neu gebaut.
 
 Wähle im Startmenü die Anzahl der Mitspielenden oder beobachte vier
@@ -22,8 +22,9 @@ Profil. Bei direkt geöffneten Dateien kann auch der Dateipfad eine Rolle spiele
 
 ## Auf dem C64 oder in VICE spielen
 
-Die mitgelieferte **C64-Fassung v3 mit 60 Jahren** enthält beide Wahlen,
-Gebäudeflächen, wechselnde Märkte, Landesereignisse und das Kaiseramt mit Hofstaat.
+Die mitgelieferte **C64-Fassung v4 mit 60 Jahren** enthält beide Wahlen,
+Gebäudeflächen, wechselnde Märkte, Landesereignisse, das Kaiseramt mit Hofstaat
+und die neuen Finanzregeln mit Geldanlage und Gebäudeverkauf.
 [D64-Diskette](dist/KaiserIII.d64), [einzelne PRG-Datei](dist/kaiser3.prg) und
 [SHA-256-Prüfsummen](dist/SHA256SUMS) stehen im Repository bereit.
 
@@ -60,15 +61,18 @@ Menschliche Spieler übernehmen nacheinander die Tastatur. Während der Planung:
 | 2 | Versorgung wechseln: 80, 100 oder 120 Prozent |
 | 3 | Getreidehandel: positive Zahl kaufen, negative verkaufen |
 | 4 | Landhandel: positive Zahl kaufen, negative verkaufen |
-| 5 | Ein Gebäude ausbauen oder mit 0 keinen Bau wählen |
-| 6 | Kredit aufnehmen (+) oder Schulden tilgen (-) |
+| 5 | Bau/Verkauf öffnen; V wechselt die Aktion, 1–4 wählen das Gebäude, 0 löscht den Auftrag |
+| 6 | Finanzmenü: 1 für Kredit/Tilgung, 2 für Anlage/Entnahme |
 | 7 | Vorschau unter durchschnittlichen Bedingungen |
 | 8 / 9 / 0 | Markt / eigenes Land / Kurfürsten |
 | RETURN | Aufträge prüfen und nach Rückfrage abgeben |
 
 **Z** bricht Zahleneingaben und Untermenüs ab; Löschen korrigiert die letzte
 Ziffer. Ganze Steuersätze wie 18 Prozent werden unverändert übernommen.
-Zu große Handels- oder Kreditaufträge werden vor der Bestätigung angepasst und
+Im Finanzmenü bedeuten positive Zahlen Kreditaufnahme beziehungsweise Einzahlung,
+negative Zahlen Tilgung beziehungsweise Entnahme. Jede Finanzaktion ist auf
+4.000 Taler pro Jahr begrenzt; insgesamt können bis zu 60.000 Taler angelegt werden.
+Zu große Handels- oder Finanzaufträge werden vor der Bestätigung angepasst und
 erneut angezeigt. Eine bereits abgegebene Jahresentscheidung kann nicht mehr
 geändert werden. Speichern ist nur am Jahresanfang möglich.
 
@@ -85,13 +89,24 @@ von Jahr zu Jahr; der Markt zeigt die für dieses Jahr verfügbaren Mengen.
 
 Die Vorschau ist **keine Zusage**: Sie unterstellt eine durchschnittliche Ernte,
 vollständige Handelsausführung und kein Zufallsereignis. Die Außenmarktmenge ist
-begrenzt. Gebäudewirkungen beginnen erst im Folgejahr.
+begrenzt. Neubauten wirken erst im Folgejahr. Beim Verkauf entfällt die oberste
+Gebäudestufe sofort; sie bringt 60 Prozent ihres Baupreises zurück und gibt
+ihre Fläche frei. Im selben Jahr sind freiwilliger Bau und Verkauf ausgeschlossen.
+
+Geldanlagen erhalten jährlich 5 Prozent Zinsen, die auf dem Anlagekonto bleiben.
+Kredite kosten 10 Prozent. Unbezahlte Pflichtkosten erhöhen den Kredit;
+einen getrennten Rückstand gibt es nicht mehr. Übersteigt der Kredit am Jahresende
+40 Prozent der Einwohnerzahl, wird die Überschreitung automatisch getilgt:
+zuerst aus der Kasse, dann aus der Anlage, anschließend durch den Verkauf von
+Gebäudestufen, Korn und freiem Land. Mindestens 50 Land und bebaute Flächen
+bleiben geschützt. Reicht der gesamte verkaufbare Besitz nicht aus, bleibt die
+Restschuld bestehen. Der Finanzbericht zeigt Zinsen, Verkäufe und Tilgung getrennt.
 
 Unzufriedenheit unter 40 senkt die landwirtschaftliche Produktivität. Dauerhaft
 hohe Steuern können deshalb sowohl Wachstum als auch Erträge zerstören.
 80 Prozent Versorgung verursachen auch dann Unterversorgung, wenn die geplante
-Ration vollständig verteilt wurde. Niemand scheidet vorzeitig aus; Schulden und
-Rückstände bleiben jedoch bestehen.
+Ration vollständig verteilt wurde. Niemand scheidet vorzeitig aus. Eine
+Kreditüberschreitung belastet die Zufriedenheit und hält positives Wachstum auf.
 
 ## Gewinnen
 
@@ -132,8 +147,9 @@ auf der gesicherten Diskette.
 
 Zum Übernehmen alter Spielstände die SEQ-Dateien `K3-1-A`/`K3-1-B` bis
 `K3-3-A`/`K3-3-B` mit einem Disketteneditor auf die neue Arbeitsdiskette kopieren.
-Das neue Programm lädt die alten 210-Byte-Dateien und speichert danach im
-237-Byte-Format. Die gesicherte Originaldiskette behalten.
+Das neue Programm lädt die alten 210- und 237-Byte-Dateien und speichert danach im
+245-Byte-Format. Alte Kredite und Rückstände werden verlustfrei zu einem Kredit
+zusammengefasst; die Geldanlage beginnt bei null. Die gesicherte Originaldiskette behalten.
 
 ## Entwicklung und Nachweise
 
@@ -160,9 +176,9 @@ node web/build-engine.mjs
 vollständige Partien gegen eine separat kompilierte C-Referenz sowie
 Gebäudeflächen, variable Märkte und das Weiterladen älterer Spielstände.
 
-Der Quellstand verwendet Regelversion 3. Browser-Spielstände werden als Version
-3 gespeichert; Versionen 1 und 2 lassen sich weiter laden. Alte aktive Partien
+Der Quellstand verwendet Regelversion 4. Browser-Spielstände werden als Version
+4 gespeichert; Versionen 1 bis 3 lassen sich weiter laden. Alte aktive Partien
 werden auf 60 Jahre erweitert; bereits abgeschlossene 30-Jahre-Partien bleiben
-abgeschlossen. Die C64-Binärdateien unter `dist/` sind ebenfalls auf Version 3
+abgeschlossen. Die C64-Binärdateien unter `dist/` sind ebenfalls auf Version 4
 aktualisiert. Vorhandene Arbeitsdisketten unter `spielstand/` werden beim Build
 nicht verändert; sie können noch das ältere Programm enthalten.

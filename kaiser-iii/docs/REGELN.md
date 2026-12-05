@@ -1,8 +1,8 @@
-# Regeln und Rechenmodell, Version 3
+# Regeln und Rechenmodell, Version 4
 
 Alle Regeln gelten gleichermaßen für Menschen und Computer. Die Konstanten und
 Formeln stehen zentral im [Regelkern](../src/rules.c) und in [game.h](../src/game.h).
-Ganzzahlige Division rundet ab; Saatgut, Zinsen und Handelsgebühren werden
+Ganzzahlige Division rundet ab; Saatgut, Kreditzinsen und Handelsgebühren werden
 aufgerundet. Werte werden an ihren angegebenen Grenzen begrenzt.
 
 ## Start und Grenzen
@@ -23,34 +23,63 @@ Die Web-Bestenliste addiert die Gesamtpunkte beider Wahlen (höchstens 1.000).
 | Einwohner | 100–10.000 |
 | Land | 50–3.000 |
 | Getreide während der Berechnung | 0–20.000; anschließend Lagergrenze |
-| Geld, Kreditschuld, Rückstand | jeweils 0–60.000 |
+| Kasse, Geldanlage | jeweils 0–60.000 |
+| Gemeinsame Kreditschuld | 0–100.000.000; reguläres Kreditlimit siehe unten |
 | Zufriedenheit | 0–100 |
 | Gebäude | jeweils Stufe 0–3 |
 | Jahresauftrag Getreide | -4.000 bis +4.000 |
 | Jahresauftrag Land | -200 bis +200 |
 | Kredit-/Tilgungsauftrag | -4.000 bis +4.000, zusätzlich Finanzgrenzen |
+| Anlage-/Abhebungsauftrag | -4.000 bis +4.000, zusätzlich Guthaben und Kasse |
 
 ## Finanzen und Markt
 
 Der Steuersatz ist in einzelnen Prozentpunkten von 0 bis 40 wählbar.
-Jahressteuer = Einwohner zu Jahresbeginn × Steuersatz / 100.
+Jahressteuer = Einwohner zu Jahresbeginn × Steuersatz / 100. Gutgeschrieben und
+im Bericht ausgewiesen wird höchstens der noch freie Platz in der Kasse.
 Die bestehende Markthalle zahlt zusätzlich 65 Taler je Stufe. Kaiserzulagen und
 tatsächlich gutgeschriebene Ereignisboni zählen ebenfalls zu den Einnahmen und
 zur Finanzbewertung. Handelserlös und Notkredit zählen nicht dazu. Im Bericht
 stehen Einnahmen und Kosten als Gesamtsummen; Ereignis- und Hofstaatsangaben
 erläutern darin bereits enthaltene Beträge.
 
-Das Kreditlimit beträgt 40 Prozent der Einwohnerzahl, entsprechend zwei
-normalen Jahressteuern zu je 20 Prozent. Bereits vorhandene Kredite werden
-abgezogen. Sinkt das Limit unter die vorhandene Schuld, wird kein Kredit
-weggenommen; zusätzliche Aufnahme ist dann gesperrt. Tilgung bedient zuerst
-Rückstände, anschließend die Kreditschuld.
+Kredit und frühere Rückstände bilden eine gemeinsame Schuld. Fehlende Taler bei
+Pflicht- oder Ereigniskosten erhöhen dieses Konto. Das reguläre Kreditlimit
+beträgt 40 Prozent der Einwohnerzahl. Neue Kredite sind nur innerhalb des Limits
+möglich. Eine Tilgung senkt direkt die gemeinsame Schuld.
 
-Käufe werden mit dem vorhandenen Geld nach Kreditaktion budgetiert, ohne
-zukünftige Steuern oder Verkaufserlöse vorwegzunehmen. Bei knappem Budget hat
-Getreide Vorrang vor Land. Verkäufe dürfen den vorhandenen Bestand nicht
+Die Bankanlage erhält jährlich abgerundete 5 Prozent Zinsen. Diese werden nach
+den Ereignissen, vor den Jahreskosten auf die Anlage gutgeschrieben und gehören
+zu den Einnahmen, jedoch nicht zur Kasse. Die Gutschrift ist durch die Anlagegrenze
+begrenzt. Kreditzinsen betragen aufgerundete 10 Prozent der zu diesem Zeitpunkt
+bestehenden Schuld; sie gehören zu den Jahreskosten. Beide Konten werden getrennt
+verzinst, sodass kreditfinanzierte Anlagen keinen Zinsgewinn bringen.
+
+Aufträge werden in dieser Reihenfolge budgetiert und ausgeführt: freiwilliger
+Gebäudeverkauf, Abhebung, Kreditaufnahme oder Tilgung, Einzahlung, Korn- und
+Landhandel. Nur der volle Gebäudeverkaufserlös wird akzeptiert; bei unzureichendem
+Platz in der Kasse entfällt der Verkauf. Künftige Steuern und Erlöse aus dem Korn-
+und Landhandel werden bei der Kaufplanung nicht vorweggenommen. Bei knappem
+Budget hat Getreide Vorrang vor Land. Verkäufe dürfen den Bestand nicht
 überschreiten; mindestens 50 Land oder, falls größer, die gesamte bebaute Fläche
-bleiben erhalten. Bebautes Land kann nicht verkauft werden.
+bleiben erhalten.
+
+Nach Versorgung, Kosten, Bevölkerungsänderung und Lagerverlusten wird das dann
+gültige Kreditlimit geprüft. Eine Überschreitung wird automatisch abgetragen:
+
+1. Verfügbare Kasse, danach Geldanlage jeweils nur bis zur nötigen Tilgung.
+2. Gebäudestufen: zuerst die oberste Stufe mit dem höchsten Rückkaufwert.
+   Bei Gleichstand: Kornspeicher, Mühle, Markthalle, Hospital. Jede Stufe bringt
+   60 Prozent ihres Baupreises; ein Überschuss bleibt in der Kasse.
+3. Verbleibendes Korn, danach freies Land bis zum Mindestbestand von 50.
+   Diese Verkäufe verwenden den zu Jahresbeginn angezeigten Preis minus
+   aufgerundete 5 Prozent Gebühr und sind von der normalen Marktnachfrage unabhängig.
+
+Verkauft wird jeweils nur so viel wie nötig. Reichen alle verfügbaren Werte nicht,
+bleibt die ungedeckte Schuld bestehen. Die Verwertung zählt nicht zum regulären
+Marktvolumen und beeinflusst den Folgepreis nicht. Der Bericht weist Entnahme,
+verkaufte Mengen, Erlös und automatische Tilgung einzeln aus. Kapitalumschichtungen
+sind keine laufenden Einnahmen oder Kosten.
 
 Der Außenmarkt bietet und kauft jährlich jeweils 600–1.800 Korn in Schritten
 von 100 und 30–90 Land in Schritten von 5. Alle vier Mengen werden zu Spielbeginn
@@ -113,8 +142,7 @@ gleichwahrscheinlichen Ereignissen:
 | Schatzfund | +200 Taler |
 
 Geld- und Kornobergrenzen bleiben wirksam. Der Bericht weist tatsächliche
-Gutschriften aus; Kosten bleiben auch dann Kosten, wenn sie zu Rückständen
-führen. Neue Gebäude schützen erst im Folgejahr.
+Gutschriften aus; Kosten bleiben auch dann Kosten, wenn sie den Kredit erhöhen. Neue Gebäude schützen erst im Folgejahr.
 
 Der normale Nahrungsbedarf beträgt ein Korn je Einwohner. Die gewählte Ration
 verlangt 80, 100 oder 120 Prozent davon; ausgegeben wird höchstens der vorhandene
@@ -127,7 +155,7 @@ Die Sieger der ersten Wahl führen das Kaiseramt in den Jahren 31–60. Jeder
 Kaiser erhält jährlich 180 Taler, soweit die Geldobergrenze dies zulässt.
 Der Hofstaat kostet jährlich `120 + Einwohner / 25` Taler zusätzlich zum
 normalen Unterhalt. Maßgeblich ist die Bevölkerung nach den Ereignissen und
-vor dem normalen Wachstum. Unbezahlter Hofstaat erzeugt Rückstände. Die
+vor dem normalen Wachstum. Unbezahlter Hofstaat erhöht den Kredit. Die
 Vorschau enthält Zulage und Hofstaat, aber keine zufälligen Ereignisse.
 
 In jedem Ereignisjahr erhält jeder amtierende Kaiser außerdem unabhängig
@@ -163,15 +191,21 @@ Land ohne Baukosten. Ein Landkauf kann daher einen Bau ermöglichen; bei knappen
 Marktmengen ist die Vorschau keine Baugarantie.
 
 Die Baukosten fallen sofort an. Wirkung und Unterhalt der neuen Stufe beginnen
-erst nächstes Jahr. Bei Jahresbeginn vorhandene Rückstände sperren Bauaufträge
-für dieses Jahr, auch wenn gleichzeitig getilgt wird. Nicht finanzierbare
+erst nächstes Jahr. Ein zum Bauzeitpunkt überschrittenes Kreditlimit verhindert
+den Ausbau; eine vorherige Tilgung kann ihn ermöglichen. Nicht finanzierbare
 Bauvorhaben entfallen ohne Baukosten.
 
-Pflichtkosten bestehen aus Einwohnern / 25 Verwaltung, Gebäudeunterhalt und
-aufgerundeten 10 Prozent Kreditzinsen. Unbezahlte Kosten werden Rückstände;
-sie verzinsen sich nicht zusätzlich. Sie sperren Wachstum und Neubauten,
-verschlechtern Zufriedenheit und Wahlbewertung. Sie werden durch bewusste
-Tilgung abgetragen und verschwinden nicht durch spätere Steuerzahlungen.
+Alternativ zum Ausbau kann jährlich die höchste Stufe eines Gebäudes freiwillig
+verkauft werden. Der Erlös beträgt 60 Prozent ihres Baupreises (beispielsweise
+Mühle Stufe 2: 220 × 4 × 60 % = 528 Taler). Verkauf, Flächenfreigabe und Wegfall
+der Wirkung erfolgen vor Handel, Einnahmen und Ernte. Bei einer automatischen
+Verwertung am Jahresende endet die Wirkung dagegen erst für das Folgejahr.
+
+Pflichtkosten bestehen aus Einwohnern / 25 Verwaltung, Gebäudeunterhalt,
+Kreditzinsen und gegebenenfalls Hofstaat. Unbezahlte Kosten erhöhen den gemeinsamen
+Kredit. Eine Überschreitung nach der Kostenabrechnung vermindert die Zufriedenheit
+um vier Punkte und verhindert positives Bevölkerungswachstum. Die anschließende
+Verwertung kann die Schuld noch im selben Jahresabschluss unter das Limit bringen.
 
 Änderung der Zufriedenheit:
 
@@ -179,14 +213,14 @@ Tilgung abgetragen und verschwinden nicht durch spätere Steuerzahlungen.
 - Über 20 Prozent Steuern: `-(Steuern - 20) / 2`, abgerundet. Bei 25 Prozent sind das −3 Punkte.
 - Versorgung ab 120 Prozent: +3; ab 100 Prozent: +1.
 - Unter 100 Prozent: `-((100 - Versorgung) / 4 + 1)`.
-- Vorhandene Rückstände nach Kostenabrechnung: zusätzlich -4.
+- Überschrittenes Kreditlimit nach Kostenabrechnung: zusätzlich -4.
 
 Bei Versorgung unter 95 Prozent verlassen
 `Einwohner × (100 - Versorgung) / 400 + 1` Menschen das Land.
 Andernfalls verursacht Zufriedenheit unter 40 einen Verlust von
 `Einwohner × (41 - Zufriedenheit) / 500 + 1`.
 Sonst wächst das Land um 2–5 Prozent abhängig von der Zufriedenheit.
-Wachstum ist auf fünf Einwohner je Land begrenzt und entfällt bei Rückständen.
+Wachstum ist auf fünf Einwohner je Land begrenzt und entfällt bei überschrittenem Kreditlimit nach Kostenabrechnung.
 Der Mindestbestand von 100 Einwohnern bleibt auch bei Krankheiten erhalten.
 
 Das Lager fasst zunächst 1.000 Korn, dazu 1.200 je Speicherstufe. Überschüsse
@@ -201,12 +235,11 @@ anders angegeben. Die Wahl verwendet je Kategorie die letzten fünf Jahreswerte.
 Vorher werden nur bereits abgeschlossene Jahre gemittelt.
 
 1. **Schatzmeister:** 40 + 100 × (laufendes Einkommen - Pflicht-/Ereigniskosten)
-   / (Einwohner + 1), abzüglich 60 × Kredit / (Einwohner + 1) und
-   100 × Rückstand / (Einwohner + 1). Investitionskosten sind keine laufenden Kosten.
+   / (Einwohner + 1), abzüglich 60 × Kredit / (Einwohner + 1). Investitionskosten sind keine laufenden Kosten.
 2. **Landeshüter:** 70 Prozent der Versorgung, dazu bis zu 30 Reservepunkte
    aus 30 × gelagertem Korn / (Einwohner + 1).
 3. **Bürgervertreter:** Zufriedenheit abzüglich fehlender Versorgungsprozente.
-4. **Baumeister:** Summe aller Gebäudestufen × 100 / 12; bei Rückständen null.
+4. **Baumeister:** Summe aller Gebäudestufen × 100 / 12; bei nach der Verwertung noch überschrittenem Kreditlimit null.
 5. **Reichsverwalter:** Einwohner × 25 / 1.000 + Zufriedenheit / 4,
    abzüglich fehlender Versorgungsprozente.
 
@@ -228,12 +261,13 @@ entscheidet die Wahl.
 Die KI berücksichtigt freies Ackerland sowohl für die erwartete Ernte als auch
 für ihren Landbedarf. Sie erhält ausschließlich `World`, ohne Zufallszustand und ohne aktuelle
 Aufträge. Sie bewertet höchstens sechs Kandidaten: Geld behalten, eines von vier
-Gebäuden ausbauen oder Land kaufen. Jeder Kandidat wird mit dem gemeinsamen
+Gebäuden ausbauen oder Land kaufen. Bei hoher Kasse legt sie Geld an; bei niedriger
+Kasse hebt sie vorhandene Anlagen ab. Jeder Kandidat wird mit dem gemeinsamen
 Regelkern für normale Ernte und 70-Prozent-Ernte berechnet. Die Vorschau nimmt
 vollständigen Handel an; Marktknappheit bleibt ein Risiko wie für Menschen.
 
 Verwalter gewichten Reserven, Kaufleute Einkommen, Reformer Zufriedenheit und
-Wachstum stärker. Schulden, Rückstände und drohende Versorgungslücken geben
+Wachstum stärker. Schulden, ein überschrittenes Kreditlimit und drohende Versorgungslücken geben
 Abzüge. Eine aus öffentlich bekanntem Jahr und Sitzplatz abgeleitete Variation
 löst gleiche Kandidatenbewertungen auf. Die KI liest keine künftigen Ereignisse
 und verwendet keine Ressourcenboni.

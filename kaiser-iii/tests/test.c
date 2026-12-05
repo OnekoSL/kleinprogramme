@@ -93,11 +93,11 @@ static void test_rules(void)
     preview(&g.world,0,&orders[0],100,&p,&r);
     CHECK(r.seed==0 && r.harvest==0 && r.food==0 && p.people<1000);
     fresh(); g.world.player[0].cash=0; g.world.player[0].debt=400; o=orders[0]; o.tax=0;
-    preview(&g.world,0,&o,100,&p,&r); CHECK(p.arrears==80 && p.cash==0);
+    preview(&g.world,0,&o,100,&p,&r); CHECK(p.debt==400 && r.repaid==80 && r.forced_grain>0 && p.cash<=2);
     g.world.player[0]=p; o.build=0;
-    normalize_order(&g.world,0,&o,&n); CHECK(n.build==NO_BUILD);
+    normalize_order(&g.world,0,&o,&n); CHECK(n.build==0);
     g.world.player[0].cash=100; o.loan=-100;
-    preview(&g.world,0,&o,100,&p,&r); CHECK(p.debt==380);
+    preview(&g.world,0,&o,100,&p,&r); CHECK(p.debt<=credit_limit(&p));
     fresh(); g.world.player[0].people=MIN_POP; g.world.player[0].grain=0; g.world.player[0].land=MIN_LAND;
     preview(&g.world,0,&orders[0],70,&p,&r); CHECK(p.people==MIN_POP);
     for(i=0;i<4;++i) { allocate(req,1,i,out); CHECK(out[i]==1); CHECK(out[(i+1)%4]==0); }
@@ -170,6 +170,43 @@ static void test_election(void)
     g.world.player[0].history[0][0]=0; CHECK(rating(&g.world,0,0)==72);
     puts("Election majority, runoff, abstention, shared rank, rolling rating: PASS");
 }
+static void test_finance(void)
+{
+    fresh(); o=orders[0]; o.loan=400; o.deposit=1000;
+    preview(&g.world,0,&o,100,&p,&r);
+    CHECK(p.savings==1050 && p.cash==1020 && p.debt==400);
+    CHECK(r.savings_interest==50 && r.credit_interest==40 && r.cost==80 && r.income==250);
+    CHECK(r.loan==400 && r.deposit==1000 && r.repaid==0);
+    g.world.player[0].cash=0; g.world.player[0].savings=1000;
+    o=orders[0]; o.deposit=-500; o.grain=200;
+    normalize_order(&g.world,0,&o,&n); CHECK(n.deposit==-500 && n.grain==200);
+    o.deposit=(-32767-1); normalize_order(&g.world,0,&o,&n); CHECK(n.deposit==-1000);
+    fresh(); g.world.player[0].building[1]=2; g.world.player[0].cash=0;
+    CHECK(sale_value(&g.world.player[0],1)==528);
+    o=orders[0]; o.sell=2; o.build=2; o.grain=100;
+    normalize_order(&g.world,0,&o,&n); CHECK(n.build==NO_BUILD && n.grain==100);
+    preview(&g.world,0,&o,100,&p,&r);
+    CHECK(p.building[1]==1 && farmland(&p)==280 && r.harvest==1288);
+    CHECK(r.sale_income==528 && r.sold==1 && r.income==200 && r.cost==45 && p.cash==473);
+    fresh(); g.world.player[0].cash=0; g.world.player[0].debt=400;
+    g.world.player[0].savings=1000; o=orders[0]; o.tax=0;
+    preview(&g.world,0,&o,100,&p,&r);
+    CHECK(p.debt==400 && r.repaid==80 && r.forced_savings==80 && p.savings==970);
+    CHECK(r.forced_grain==0 && r.forced_income==0);
+    g.world.player[0].savings=0; g.world.player[0].building[1]=2;
+    preview(&g.world,0,&o,100,&p,&r);
+    CHECK(r.forced_buildings[1]==1 && r.forced_income==528 && r.repaid==100 && p.cash==428);
+    fresh(); g.world.player[0].people=MIN_POP; g.world.player[0].land=MIN_LAND;
+    g.world.player[0].grain=0; g.world.player[0].cash=0; g.world.player[0].debt=120000UL;
+    o=orders[0]; o.tax=0;
+    preview(&g.world,0,&o,100,&p,&r);
+    CHECK(p.debt==132004UL && r.credit_interest==12000 && r.cost==12004);
+    CHECK(r.repaid==0 && p.land==MIN_LAND);
+    g.world.player[0].debt=40000000UL;
+    preview(&g.world,0,&o,100,&p,&r);
+    CHECK(p.debt==44000004UL && r.credit_interest==4000000UL && r.cost==4000004UL);
+    puts("Bank interest, credit, voluntary sales, liquidation, high legacy debt: PASS");
+}
 static void test_saves(void)
 {
     U32 gen;
@@ -177,7 +214,13 @@ static void test_saves(void)
     U8 i;
     fresh(); encode_save(&g,12,wire);
     CHECK(decode_save(wire,&copy,&gen)==0 && gen==12 && !memcmp(&g,&copy,sizeof(g)));
-    CHECK(wire[4]==3);
+    CHECK(wire[4]==4);
+    /* Convert actual player records to the old 45-byte layout. */
+    for(i=0;i<4;++i) {
+        memmove(wire+28+i*45,wire+28+i*47,8);
+        memset(wire+28+i*45+8,0,4);
+        memmove(wire+28+i*45+12,wire+28+i*47+14,33);
+    }
     wire[4]=1; wire[5]=LEGACY_SAVE_SIZE; wire[6]=0;
     crc=checksum(wire,LEGACY_SAVE_SIZE-2);
     wire[LEGACY_SAVE_SIZE-2]=(U8)crc; wire[LEGACY_SAVE_SIZE-1]=(U8)(crc>>8);
@@ -213,7 +256,7 @@ static void test_limits(void)
     for(i=0;i<4;++i) {
         g.world.player[i].people=POP_MAX; g.world.player[i].land=LAND_MAX;
         g.world.player[i].grain=GRAIN_MAX; g.world.player[i].cash=MONEY_MAX;
-        g.world.player[i].debt=MONEY_MAX; g.world.player[i].arrears=MONEY_MAX;
+        g.world.player[i].debt=120000UL; g.world.player[i].savings=MONEY_MAX;
         g.world.player[i].happy=0;
         for(b=0;b<4;++b) g.world.player[i].building[b]=3;
     }
@@ -225,6 +268,8 @@ static void test_limits(void)
             orders[i].grain=(I16)random_next(&state);
             orders[i].land=(I16)random_next(&state);
             orders[i].loan=(I16)random_next(&state);
+            orders[i].deposit=(I16)random_next(&state);
+            orders[i].sell=(U8)random_next(&state);
         }
         settle_year(&g,orders,reports); CHECK(valid_game(&g));
         encode_save(&g,1,wire); CHECK(!decode_save(wire,&copy,&gen));
@@ -264,7 +309,7 @@ static void simulate(U16 count,U8 baseline)
                 j=g.world.player[i].persona;
                 if(!baseline) {
                     if(reports[i].coverage<100) ++hunger[j];
-                    if(g.world.player[i].arrears) ++defaults[j];
+                    if(g.world.player[i].debt>credit_limit(&g.world.player[i])) ++defaults[j];
                 }
             }
         }
@@ -284,7 +329,7 @@ int main(int argc,char **argv)
 {
     U8 i;
     U16 count=argc>1 ? atoi(argv[1]) : 200;
-    test_rules(); test_land_and_market(); test_election(); test_saves(); test_limits();
+    test_rules(); test_land_and_market(); test_election(); test_finance(); test_saves(); test_limits();
     simulate(count,0);
     for(i=1;i<=3;++i) simulate(40,i);
 #ifdef __CC65__
@@ -293,7 +338,7 @@ int main(int argc,char **argv)
     puts("Native C rules check; C64 cycle budget requires sim65.");
 #endif
     for(i=0;i<4;++i) printf("Seat %u wins: %u\n",i,wins[i]);
-    for(i=0;i<3;++i) printf("Persona %u: wins %u/%u mean population %lu cash %lu rating %lu hungry years %u arrears years %u\n",i,persona_wins[i],personan[i],popsum[i]/personan[i],cashsum[i]/personan[i],scoresum[i]/personan[i],hunger[i],defaults[i]);
+    for(i=0;i<3;++i) printf("Persona %u: wins %u/%u mean population %lu cash %lu rating %lu hungry years %u over-limit years %u\n",i,persona_wins[i],personan[i],popsum[i]/personan[i],cashsum[i]/personan[i],scoresum[i]/personan[i],hunger[i],defaults[i]);
     for(i=0;i<3;++i) printf("Baseline %u wins %u/40\n",i,baseline_wins[i]);
     CHECK(worst_cycles<4500000UL);
     CHECK(baseline_wins[0]<=16 && baseline_wins[1]<=16 && baseline_wins[2]<=20);

@@ -55,6 +55,13 @@ U16 build_cost(const Player *p, U8 b)
     level=p->building[b]+1;
     return building_base[b]*level*level;
 }
+U16 sale_value(const Player *p, U8 b)
+{
+    U16 level;
+    if(b>=BUILDINGS) return 0;
+    level=p->building[b];
+    return building_base[b]*level*level*3U/5U;
+}
 U16 occupied_land(const Player *p)
 {
     U16 n=0;
@@ -101,18 +108,30 @@ void normalize_order(const World *w, U8 who, const Order *in, Order *out)
     *out=*in;
     out->tax=small(in->tax,40);
     if(in->ration!=80 && in->ration!=100 && in->ration!=120) out->ration=100;
-    if(out->build>=4 || p->arrears || !build_cost(p,out->build)) out->build=NO_BUILD;
     budget=p->cash;
+    if(out->sell>BUILDINGS || !out->sell || !sale_value(p,out->sell-1)) out->sell=0;
+    if(out->sell && (U32)budget+sale_value(p,out->sell-1)>MONEY_MAX) out->sell=0;
+    if(out->sell) budget=bounded((U32)budget+sale_value(p,out->sell-1),MONEY_MAX);
+    if(out->build>=4 || out->sell || !build_cost(p,out->build)) out->build=NO_BUILD;
+    if(out->deposit<0) {
+        n=small(p->savings,small(MONEY_MAX-budget,LOAN_MAX));
+        out->deposit=-(I16)small((U16)(-(I32)out->deposit),n);
+        budget-=(I16)out->deposit;
+    }
     if(out->loan>0) {
         limit=credit_limit(p);
-        n=limit>p->debt ? limit-p->debt : 0;
-        out->loan=small((U16)out->loan,small(n,MONEY_MAX-budget));
+        n=limit>p->debt ? (U16)(limit-p->debt) : 0;
+        out->loan=small((U16)out->loan,small(LOAN_MAX,small(n,MONEY_MAX-budget)));
         budget+=out->loan;
     } else if(out->loan<0) {
-        n=bounded((U32)p->debt+p->arrears,MONEY_MAX);
+        n=bounded(p->debt,MONEY_MAX);
         n=small(n,budget);
         out->loan=-(I16)small((U16)(-(I32)out->loan),small(n,LOAN_MAX));
         budget-=(U16)(-out->loan);
+    }
+    if(out->deposit>0) {
+        out->deposit=small(out->deposit,small(LOAN_MAX,small(budget,MONEY_MAX-p->savings)));
+        budget-=out->deposit;
     }
     if(out->grain<0) out->grain=-(I16)small((U16)(-(I32)out->grain),small(p->grain,TRADE_GRAIN_MAX));
     else {
@@ -122,6 +141,7 @@ void normalize_order(const World *w, U8 who, const Order *in, Order *out)
     }
     if(out->land<0) {
         limit=occupied_land(p);
+        if(out->sell) limit-=building_land[out->sell-1];
         if(limit<MIN_LAND) limit=MIN_LAND;
         n=p->land>limit ? p->land-limit : 0;
         out->land=-(I16)small((U16)(-(I32)out->land),small(n,TRADE_LAND_MAX));
@@ -131,24 +151,33 @@ void normalize_order(const World *w, U8 who, const Order *in, Order *out)
         out->land=affordable(budget,w->price[1],n);
     }
 }
-static void pay(Player *p, U16 amount)
+static void pay(Player *p, U32 amount)
 {
     if(p->cash>=amount) p->cash-=amount;
-    else { p->arrears=bounded((U32)p->arrears+amount-p->cash,MONEY_MAX); p->cash=0; }
+    else {
+        p->debt+=amount-p->cash;
+        if(p->debt>DEBT_MAX) p->debt=DEBT_MAX;
+        p->cash=0;
+    }
 }
 static void begin(Player *p, const Order *o, U8 emperor, Report *r)
 {
-    U16 amount;
-    memset(r,0,sizeof(*r)); r->built=NO_BUILD;
+    memset(r,0,sizeof(*r)); r->built=r->sold=NO_BUILD;
+    if(o->sell) {
+        r->sold=o->sell-1;
+        r->sale_income=small(sale_value(p,r->sold),MONEY_MAX-p->cash);
+        p->cash+=r->sale_income; --p->building[r->sold];
+    }
+    r->loan=o->loan; r->deposit=o->deposit;
+    if(o->deposit<0) { p->savings-=(U16)(-o->deposit); p->cash-=(I16)o->deposit; }
     if(o->loan>0) { p->debt+=o->loan; p->cash+=o->loan; }
     else if(o->loan<0) {
-        amount=-o->loan; p->cash-=amount;
-        if(amount>p->arrears) { amount-=p->arrears; p->arrears=0; p->debt-=amount; }
-        else p->arrears-=amount;
+        p->cash-=(U16)(-o->loan); p->debt-=(U16)(-o->loan);
     }
-    r->tax=(U16)((U32)p->people*o->tax/100);
-    r->income=r->tax+p->building[2]*65;
-    p->cash=bounded((U32)p->cash+r->income,MONEY_MAX);
+    if(o->deposit>0) { p->cash-=o->deposit; p->savings+=o->deposit; }
+    r->tax=small((U16)((U32)p->people*o->tax/100),MONEY_MAX-p->cash);
+    r->income=small(r->tax+p->building[2]*65,MONEY_MAX-p->cash);
+    p->cash+=r->income;
     if(emperor) {
         r->imperial_income=small(180,MONEY_MAX-p->cash);
         p->cash+=r->imperial_income; r->income+=r->imperial_income;
@@ -173,7 +202,7 @@ static void finish(Player *p, const Order *o, U8 weather, U8 event, U8 emperor, 
     memcpy(old,p->building,4);
     startpop=p->people;
     r->weather=weather; r->event=event; r->imperial_event=imperial_event;
-    if(o->build<4 && !p->arrears) {
+    if(o->build<4 && p->debt<=credit_limit(p)) {
         n=build_cost(p,o->build);
         if(n && p->cash>=n && farmland(p)>=building_land[o->build]) {
             p->cash-=n; ++p->building[o->build]; r->built=o->build;
@@ -236,15 +265,17 @@ static void finish(Player *p, const Order *o, U8 weather, U8 event, U8 emperor, 
     else delta-=(100-cov)/4+1;
     n=p->people/25;
     for(b=0;b<4;++b) n+=building_upkeep[b]*old[b]*old[b];
-    n+=(p->debt+9U)/10U;
+    r->savings_interest=small(p->savings/20U,MONEY_MAX-p->savings);
+    p->savings+=r->savings_interest; r->income+=r->savings_interest;
+    r->credit_interest=p->debt ? (p->debt+9UL)/10UL : 0;
     if(emperor) { r->court_cost=120+p->people/25; n+=r->court_cost; }
-    r->cost+=n; pay(p,n);
-    if(p->arrears) delta-=4;
+    r->cost+=(U32)n+r->credit_interest; pay(p,(U32)n+r->credit_interest);
+    if(p->debt>credit_limit(p)) delta-=4;
     p->happy=score((I16)p->happy+delta);
     if(cov<95) growth=-(I16)((U32)p->people*(100U-cov)/400U+1);
     else if(p->happy<40) growth=-(I16)((U32)p->people*(41U-p->happy)/500U+1);
     else growth=(I16)(p->people*(2U+(p->happy-40U)/20U)/100U);
-    if(p->arrears && growth>0) growth=0;
+    if(p->debt>credit_limit(p) && growth>0) growth=0;
     if(growth>0) {
         capacity=small(p->land*5U,POP_MAX);
         if(p->people>=capacity) growth=0;
@@ -259,15 +290,70 @@ static void finish(Player *p, const Order *o, U8 weather, U8 event, U8 emperor, 
     n=p->grain*(10U-old[0]*3U)/100U;
     p->grain-=n; r->loss+=n;
 }
+/* Compulsory sales use this year's quoted prices, outside the regular market.
+ * Only the excess over the population-based limit is repaid. */
+static U16 repay_excess(Player *p, Report *r)
+{
+    U16 amount,limit=credit_limit(p);
+    if(p->debt<=limit) return 0;
+    amount=small(p->cash,bounded(p->debt-limit,MONEY_MAX));
+    p->cash-=amount; p->debt-=amount; r->repaid+=amount;
+    return bounded(p->debt-limit,MONEY_MAX);
+}
+static U16 liquidation_quantity(U16 need, U16 price, U16 stock)
+{
+    U16 n=small(bounded(((U32)need*20U+19U*price-1)/(19U*price),65535U),stock);
+    while(n<stock && trade_return(n,price)<need) ++n;
+    return n;
+}
+static void liquidate(Player *p, const U16 prices[2], Report *r)
+{
+    U16 need,n,value,bestvalue,minimum,*stock;
+    U8 b,best,k;
+    if(!p->debt) return;
+    need=repay_excess(p,r);
+    if(!need) return;
+    n=small(p->savings,need);
+    p->savings-=n; p->cash+=n; r->forced_savings=n;
+    need=repay_excess(p,r);
+    while(need) {
+        best=NONE; bestvalue=0;
+        for(b=0;b<BUILDINGS;++b) {
+            value=sale_value(p,b);
+            if(value>bestvalue) { best=b; bestvalue=value; }
+        }
+        if(best==NONE) break;
+        --p->building[best]; ++r->forced_buildings[best];
+        p->cash+=bestvalue; r->forced_income+=bestvalue;
+        need=repay_excess(p,r);
+    }
+    for(k=0;k<2 && need;++k) {
+        stock=k ? &p->land : &p->grain;
+        minimum=k ? occupied_land(p) : 0;
+        if(k && minimum<MIN_LAND) minimum=MIN_LAND;
+        while(need && *stock>minimum) {
+            n=liquidation_quantity(small(need,59900U),prices[k],*stock-minimum);
+            *stock-=n;
+            if(k) r->forced_land+=n; else r->forced_grain+=n;
+            value=trade_return(n,prices[k]); p->cash+=value; r->forced_income+=value;
+            need=repay_excess(p,r);
+        }
+    }
+}
+void preview_normalized(const World *w, U8 who, const Order *o, U8 weather, Player *p, Report *r)
+{
+    *p=w->player[who];
+    begin(p,o,(emperor_mask(w)&(1U<<who))!=0,r);
+    trade(p,0,o->grain,w->price[0],r);
+    trade(p,1,o->land,w->price[1],r);
+    finish(p,o,weather,0,(emperor_mask(w)&(1U<<who))!=0,0,r);
+    liquidate(p,w->price,r);
+}
 void preview(const World *w, U8 who, const Order *input, U8 weather, Player *p, Report *r)
 {
     Order o;
     normalize_order(w,who,input,&o);
-    *p=w->player[who];
-    begin(p,&o,(emperor_mask(w)&(1U<<who))!=0,r);
-    trade(p,0,o.grain,w->price[0],r);
-    trade(p,1,o.land,w->price[1],r);
-    finish(p,&o,weather,0,(emperor_mask(w)&(1U<<who))!=0,0,r);
+    preview_normalized(w,who,&o,weather,p,r);
 }
 void allocate(const U16 req[4], U16 total, U8 first, U16 out[4])
 {
@@ -291,13 +377,15 @@ static void record(World *w, U8 i, Report *r)
     U16 levels=0,sum=0;
     I32 value;
     value=40+(I32)((I32)r->income-r->cost)*100/(p->people+1);
-    value-=(I32)p->debt*60/(p->people+1);
-    value-=(I32)p->arrears*100/(p->people+1);
+    if(p->debt) {
+        if(p->debt<=35791394UL) value-=(I32)p->debt*60/(p->people+1);
+        else value-=(I32)(p->debt/(p->people+1))*60+(I32)(p->debt%(p->people+1))*60/(p->people+1);
+    }
     h[0]=score(value);
     h[1]=small(r->coverage,100)*7U/10U+small((U16)((U32)p->grain*30/(p->people+1)),30);
     h[2]=score((I16)p->happy-(100-(I16)small(r->coverage,100)));
     for(b=0;b<4;++b) levels+=p->building[b];
-    h[3]=p->arrears ? 0 : levels*100/12;
+    h[3]=p->debt>credit_limit(p) ? 0 : levels*100/12;
     h[4]=score((I32)p->people*25/1000+p->happy/4-(100-(I16)small(r->coverage,100)));
     for(b=0;b<5;++b) sum+=h[b];
     t=p->title;
@@ -308,10 +396,11 @@ void settle_year(Game *g, const Order input[4], Report reports[4])
 {
     static Order o[4];
     static U16 buys[4],sells[4],bfill[4],sfill[4];
-    U16 bs,ss,oldprice;
+    U16 bs,ss,oldprice,prices[2];
     U8 i,k,weather,event,imperial_event,event_year=0,mask;
     World *w=&g->world;
     if(w->year>w->campaign_years) return;
+    memcpy(prices,w->price,sizeof(prices));
     mask=emperor_mask(w);
     /* Normalize all orders BEFORE modifying any public state. */
     for(i=0;i<4;++i) normalize_order(w,i,&input[i],&o[i]);
@@ -338,6 +427,7 @@ void settle_year(Game *g, const Order input[4], Report reports[4])
         event=event_year ? 1+(U8)(random_next(&g->rng)%8) : 0;
         imperial_event=event_year && (mask&(1U<<i)) ? 1+(U8)(random_next(&g->rng)%6) : 0;
         finish(&w->player[i],&o[i],weather,event,(mask&(1U<<i))!=0,imperial_event,&reports[i]);
+        liquidate(&w->player[i],prices,&reports[i]);
         record(w,i,&reports[i]);
     }
     ++w->year;
@@ -435,7 +525,7 @@ U8 valid_game(const Game *g)
     }
     for(i=0;i<4;++i) {
         p=&w->player[i];
-        if(p->people<MIN_POP || p->people>POP_MAX || p->land<MIN_LAND || p->land>LAND_MAX || p->grain>GRAIN_MAX || p->cash>MONEY_MAX || p->debt>MONEY_MAX || p->arrears>MONEY_MAX || p->happy>100 || p->title>3 || p->human>1 || p->persona>2) return 0;
+        if(p->people<MIN_POP || p->people>POP_MAX || p->land<MIN_LAND || p->land>LAND_MAX || p->grain>GRAIN_MAX || p->cash>MONEY_MAX || p->debt>DEBT_MAX || p->savings>MONEY_MAX || p->happy>100 || p->title>3 || p->human>1 || p->persona>2) return 0;
         for(b=0;b<4;++b) if(p->building[b]>3) return 0;
         for(j=0;j<5;++j) for(k=0;k<5;++k) if(p->history[j][k]>100) return 0;
     }

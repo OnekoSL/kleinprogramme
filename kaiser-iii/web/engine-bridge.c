@@ -47,7 +47,7 @@ static I32 *write_player(I32 *out, const Player *player, U8 who)
     *out++ = player->grain;
     *out++ = player->cash;
     *out++ = player->debt;
-    *out++ = player->arrears;
+    *out++ = player->savings;
     *out++ = player->happy;
     *out++ = player->title;
     for (i = 0; i < BUILDINGS; ++i) *out++ = player->building[i];
@@ -89,6 +89,21 @@ static void write_report(I32 *out, const Report *report)
     *out++ = report->imperial_grain;
     *out++ = report->imperial_people;
     *out++ = report->imperial_happy;
+    *out++ = report->credit_interest;
+    *out++ = report->savings_interest;
+    *out++ = report->sold;
+    *out++ = report->sale_income;
+    *out++ = report->forced_savings;
+    *out++ = report->forced_buildings[0];
+    *out++ = report->forced_buildings[1];
+    *out++ = report->forced_buildings[2];
+    *out++ = report->forced_buildings[3];
+    *out++ = report->forced_grain;
+    *out++ = report->forced_land;
+    *out++ = report->forced_income;
+    *out++ = report->repaid;
+    *out++ = report->loan;
+    *out++ = report->deposit;
 }
 
 static void write_election(I32 *out, const Election *e)
@@ -108,6 +123,8 @@ static void write_order(const Order *order)
     packed[3] = order->grain;
     packed[4] = order->land;
     packed[5] = order->loan;
+    packed[6] = order->deposit;
+    packed[7] = order->sell;
 }
 
 EXPORT(result_buffer) I32 *bridge_result(void) { return packed; }
@@ -153,17 +170,17 @@ EXPORT(default_order) void bridge_default_order(void)
     write_order(&order);
 }
 
-EXPORT(normalize) void bridge_normalize(U8 who, U8 tax, U8 ration, U8 build, I16 grain, I16 land, I16 loan)
+EXPORT(normalize) void bridge_normalize(U8 who, U8 tax, U8 ration, U8 build, I16 grain, I16 land, I16 loan, I16 deposit, U8 sell)
 {
-    const Order order = {tax, ration, build, grain, land, loan};
+    const Order order = {tax, ration, build, grain, land, loan, deposit, sell};
     Order normalized;
     normalize_order(&game.world, who, &order, &normalized);
     write_order(&normalized);
 }
 
-EXPORT(preview) void bridge_preview(U8 who, U8 tax, U8 ration, U8 build, I16 grain, I16 land, I16 loan, U8 weather)
+EXPORT(preview) void bridge_preview(U8 who, U8 tax, U8 ration, U8 build, I16 grain, I16 land, I16 loan, I16 deposit, U8 sell, U8 weather)
 {
-    const Order order = {tax, ration, build, grain, land, loan};
+    const Order order = {tax, ration, build, grain, land, loan, deposit, sell};
     Player player;
     Report report;
     preview(&game.world, who, &order, weather, &player, &report);
@@ -177,9 +194,9 @@ EXPORT(ai_order) void bridge_ai_order(U8 who)
     write_order(&order);
 }
 
-EXPORT(set_order) void bridge_set_order(U8 who, U8 tax, U8 ration, U8 build, I16 grain, I16 land, I16 loan)
+EXPORT(set_order) void bridge_set_order(U8 who, U8 tax, U8 ration, U8 build, I16 grain, I16 land, I16 loan, I16 deposit, U8 sell)
 {
-    const Order order = {tax, ration, build, grain, land, loan};
+    const Order order = {tax, ration, build, grain, land, loan, deposit, sell};
     orders[who] = order;
 }
 
@@ -211,6 +228,10 @@ EXPORT(election) void bridge_election(void)
 EXPORT(build_cost) U16 bridge_build_cost(U8 who, U8 building)
 {
     return build_cost(&game.world.player[who], building);
+}
+EXPORT(sale_value) U16 bridge_sale_value(U8 who, U8 building)
+{
+    return sale_value(&game.world.player[who], building);
 }
 
 EXPORT(save) void bridge_save(void)

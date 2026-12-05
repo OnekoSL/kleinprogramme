@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#172922">
   <meta name="description" content="Führe dein Haus durch zwei Generationen und 60 Jahre. Gewinne die Kaiserwahl, regiere mit Hofstaat und verteidige die Krone bei der Nachfolgewahl.">
   <title>Kaiser III (2026) · Browserfassung</title>
-  <link rel="stylesheet" href="style.css?v=dynasty-3">
-  <script src="engine-data.js?v=dynasty-3" defer></script>
-  <script src="engine.js?v=dynasty-3" defer></script>
-  <script src="app.js?v=dynasty-3" defer></script>
+  <link rel="stylesheet" href="style.css?v=finance-4">
+  <script src="engine-data.js?v=finance-4" defer></script>
+  <script src="engine.js?v=finance-4" defer></script>
+  <script src="app.js?v=finance-4" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -34,12 +34,13 @@
   </dialog>
   <dialog id="help" aria-labelledby="help-title">
     <h2 id="help-title">Spielhilfe</h2>
-    <p>Vier Häuser regieren zwei Generationen lang, insgesamt 60 Jahre. Plane Steuern, Versorgung, Handel, Kredite und Ausbau. Nach 30 Jahren wählen die fünf Kurfürsten das Kaiserhaus. Die Söhne übernehmen die bestehenden Länder; nach Jahr 60 entscheidet die Nachfolgewahl über die Krone.</p>
+    <p>Vier Häuser regieren zwei Generationen lang, insgesamt 60 Jahre. Plane Steuern, Versorgung, Handel, Bankanlage, Kredit und Gebäude. Nach 30 Jahren wählen die fünf Kurfürsten das Kaiserhaus. Die Söhne übernehmen die bestehenden Länder; nach Jahr 60 entscheidet die Nachfolgewahl über die Krone.</p>
     <dl class="help-list">
       <div><dt>Versorgung</dt><dd>100 % decken den normalen Bedarf. Bei Unterversorgung sinkt die Zufriedenheit und Menschen ziehen fort.</dd></div>
       <div><dt>Markt</dt><dd>Positive Handelsmengen sind Käufe, negative Verkäufe. Angebot und Nachfrage wechseln jedes Jahr: jeweils 600–1.800 Korn und 30–90 Land für alle Länder zusammen. Bei vielen Aufträgen verteilt der Markt seine begrenzte Menge anteilig. Die Handelsgebühr beträgt 5 %.</dd></div>
+      <div><dt>Bank und Kredit</dt><dd>Rückstand und Kredit bilden eine gemeinsame Schuld. Die Bankanlage erhält jährlich 5 % Zinsen auf das Guthaben; Kredite kosten 10 % Zinsen. Über „Bank &amp; Kredit“ kannst du anlegen, abheben, aufnehmen oder tilgen. Das Kreditlimit beträgt 40 % der Einwohnerzahl. Bei Überschreitung nach dem Jahresabschluss werden Kasse und Anlage eingesetzt, danach Gebäude, Korn und freies Land verkauft. Ein ungedeckter Rest bleibt als Schuld bestehen. Der Bericht schlüsselt Zinsen und Verwertung auf.</dd></div>
       <div><dt>Vorschau</dt><dd>Sie rechnet mit einer normalen Ernte, vollständigem Handel und ohne Ereignisse. Als Kaiserhaus berücksichtigt sie bereits die jährlichen kaiserlichen Einnahmen und Hofstaatkosten.</dd></div>
-      <div><dt>Ausbau und Land</dt><dd>Ein Ausbau pro Jahr ist möglich, bis Stufe 3. Jede Stufe belegt sofort Land, das für den Kornanbau fehlt: Kornspeicher 10, Mühle 20, Markthalle 15, Hospital 10. Seine Wirkung und sein Unterhalt beginnen im Folgejahr. Gebaut wird nach dem Handel, wenn Geld und freie Fläche reichen. Rückstände zu Jahresbeginn sperren den Ausbau. Bebautes Land kann nicht verkauft werden; mindestens 50 Land bleiben erhalten.</dd></div>
+      <div><dt>Ausbau und Land</dt><dd>Ein Ausbau oder Gebäudeverkauf pro Jahr ist möglich, bis Stufe 3. Jede Stufe belegt sofort Land, das für den Kornanbau fehlt: Kornspeicher 10, Mühle 20, Markthalle 15, Hospital 10. Seine Wirkung und sein Unterhalt beginnen im Folgejahr. Gebaut wird nach dem Handel, wenn Geld und freie Fläche reichen. Ein überschrittenes Kreditlimit verhindert den Ausbau. Beim Verkauf bringt die höchste Stufe 60 % ihres Baupreises; das Land wird sofort frei, die Wirkung entfällt sofort. Bebautes Land kann nicht verkauft werden; mindestens 50 Land bleiben erhalten.</dd></div>
       <div><dt>Gebäudewirkungen</dt><dd>Kornspeicher: je Stufe 1.200 Korn mehr Lagerraum und 3 Prozentpunkte weniger Verderb. Mühle: je Stufe 15 % mehr Ernte. Markthalle: je Stufe 65 Taler jährlich. Hospital: je Stufe 1 Prozentpunkt weniger Bevölkerungsverlust bei Krankheit (ohne Hospital 4 %). Die Gebäudeinfo im Jahresplan zeigt sämtliche Stufen, Baukosten, Unterhalt und Landbedarf.</dd></div>
       <div><dt>Wahlen und Generationen</dt><dd>Beide Wahlen beurteilen jeweils die letzten fünf abgeschlossenen Jahre. Mit mindestens drei Stimmen gewinnst du im ersten Wahlgang. Andernfalls folgt eine Stichwahl. Bei vollständigem Gleichstand wird die Krone geteilt. Die zweite Generation erbt sämtliche Einwohner, Gebäude, Vorräte und Schulden. Die erste Wahl bleibt gespeichert und wird beim Laden nicht wiederholt.</dd></div>
       <div><dt>Kaiserhaus und Hofstaat</dt><dd>In den Jahren 31–60 bekommt jedes Kaiserhaus jährlich bis zu 180 zusätzliche Taler. Sein Hofstaat kostet jährlich 120 Taler plus 1 Taler je 25 Einwohner (abgerundet), zusätzlich zum normalen Unterhalt. Bei geteilter Krone gelten diese Beträge für jedes Kaiserhaus. „Reich &amp; Wahl“ im Jahresplan erklärt die Rolle und zeigt die Kurfürsten.</dd></div>

@@ -6,7 +6,7 @@
 - Entpacke [GTK3VICE 3.10 für Windows](https://github.com/VICE-Team/svn-mirror/releases/download/3.10.0/GTK3VICE-3.10-win64.zip) nach `tools/vice`, sodass `tools/vice/bin/c1541.exe` und `tools/vice/bin/x64sc.exe` vorhanden sind. `KAISER_VICE_DIR` kann auf eine vorhandene Installation zeigen.
 - Die optionalen UI-Tests benötigen Python 3 und verwenden dessen Standardbibliothek.
 
-Der C64-Build v3 vom 05.12.2026 verwendet cc65 **V2.19 – Git 0264732** und
+Der C64-Build v4 vom 05.12.2026 verwendet cc65 **V2.19 – Git 0264732** und
 VICE 3.10. Der auf der cc65-Seite verlinkte Windows-Snapshot wird laufend ersetzt;
 die [Toolchain-Metadaten](../tools/toolchain.json) halten deshalb die SHA-256-Werte
 beider verwendeten Archive fest. Zwei aufeinanderfolgende Builds lieferten
@@ -27,7 +27,7 @@ python .\tests\vice_ui.py
 Bei Bedarf kann PowerShell pro Prozess mit `-ExecutionPolicy Bypass -File`
 aufgerufen werden; eine systemweite Änderung ist nicht erforderlich.
 
-Das Skript kompiliert mit `cl65 -t c64 -Oirs`, reserviert
+Das Skript kompiliert mit `cl65 -t c64 -Ors`, reserviert
 4 KB Software-Stack und prüft den tatsächlichen Abstand zum statischen Speicher.
 Das Programm und seine D64-Ausgabe entstehen unter `dist`. `c1541` formatiert
 das Image neu und schreibt `KAISER III` als erste PRG-Datei. Datum und Uhrzeit
@@ -36,7 +36,7 @@ nicht angefasst. Die optionale OpenCBM-DLL wird für reine Imagearbeit nicht ben
 
 Nach Änderungen am Quelltext oder Compiler erneut bauen. Das Buildskript übernimmt alle Module in einem Aufruf.
 
-### Regelversion 3 im Browser prüfen
+### Regelversion 4 im Browser prüfen
 
 Mit Zig 0.14.1 und Node.js lassen sich Browserkern und eine unabhängige native
 C-Referenz bauen. Die folgenden Befehle laufen im Projektordner; `build/` muss
@@ -52,17 +52,17 @@ node --test web/engine.test.js
 
 Die SHA-256-Prüfsumme der C-Referenzausgabe mit LF-Zeilenenden steht im
 Engine-Test. Am 05.12.2026 stimmen die zwei vollständigen Referenzpartien mit
-der WASM-Ausgabe überein; elf Engine-Tests und 19.979 native C-Prüfungen
+der WASM-Ausgabe überein; 15 Engine-Tests und 19.994 native C-Prüfungen
 einschließlich 200 KI- und 120 Vergleichspartien zu jeweils 60 Jahren bestehen.
-Dieselben 19.979 Prüfungen bestehen nun auch mit cc65 im sim65-6502-Simulator.
-Der höchste gemessene Aufwand für drei KI-Entscheidungen und Jahresauswertung
-beträgt 4.411.845 CPU-Zyklen (rechnerisch etwa 4,48 Sekunden PAL). Die native
-Prüfung selbst misst keine C64-Zyklen.
+Die native Prüfung misst keine C64-Zyklen. Aktuelle Simulator- und
+VICE-Messwerte stehen in [Abnahme](ABNAHME.md).
 
-Auch `web/engine-parity.c` wurde mit `-t sim6502 -Oirs` gebaut. Die Ausgabe beider
-vollständigen Referenzpartien stimmt mit WASM und der nativen C-Referenz überein:
-1.084 Zeilen, 122.408 Bytes mit LF-Zeilenenden, SHA-256
-`e4e79e0f225c1d68d6956d4c6f6de6c00893133e33cd044db434d923227c2dec`.
+Auch `web/engine-parity.c` wird mit `-t sim6502` und denselben Optimierungsflags
+wie der C64-Regelkern geprüft. Die Ausgabe der beiden Finanz-Referenzpartien
+hat 1.084 Zeilen und 164.680 Bytes mit LF-Zeilenenden, SHA-256
+`11e9e2c76c4544e524ad17abd4cfdb521f17cf9ad29f2193f631b82a53ddd8c5`.
+Windows-Ausgaben von sim65 werden für diesen Vergleich von CRLF auf LF
+normalisiert; alle Berichtswerte und Speicherbytes bleiben dabei unverändert.
 
 ## Module und Schnittstellen
 
@@ -77,10 +77,17 @@ vollständigen Referenzpartien stimmt mit WASM und der nativen C-Referenz übere
 
 `World` enthält nur öffentlich bekannte Zustände. `Game` ergänzt den internen
 32-Bit-Xorshift-Zustand. `Order` enthält Steuern, Ration, zwei signierte
-Handelsmengen, signierte Kreditaktion und genau einen optionalen Bau.
+Handelsmengen, signierte Kredit- und Anlageaktionen sowie einen optionalen Bau
+oder Verkauf der obersten Gebäudestufe. `deposit` ist positiv für Einzahlen,
+negativ für Entnehmen; `sell` ist 0 ohne Verkauf oder 1–4 für die vier Gebäude.
 `normalize_order` begrenzt alle Aktionen vor einer Zustandsänderung.
 `preview` verwendet dieselben Teilfunktionen wie `settle_year`.
 `settle_year` normalisiert erst alle Aufträge, bevor es ein Land verändert.
+Die KI normalisiert jeden Kandidaten einmal und verwendet für beide
+Ernteschätzungen `preview_normalized`. Diese interne Variante setzt einen
+bereits geprüften Auftrag voraus. Die öffentliche Vorschau normalisiert weiter
+selbst; Kandidaten, Ergebnisse und Regeln ändern sich durch die vermiedene
+Mehrfachprüfung nicht.
 
 Keine Rekursion oder Heap-Allokation im Regelkern. Zwischenergebnisse mit großen
 Produkten verwenden 32 Bit. Alle dauerhaften Wirtschaftswerte haben explizite
@@ -89,25 +96,31 @@ es gibt keine parallelen oder interruptgesteuerten Spielaufrufe.
 
 ## Speichern
 
-Ein Spielstand besteht aus **237 Bytes**: Kennung `K3SV`, Formatversion 3,
+Ein Spielstand besteht aus **245 Bytes**: Kennung `K3SV`, Formatversion 4,
 Länge, 32-Bit-Generationsnummer, vollständig explizit in Little Endian codierter
 Spielzustand und CRC16-CCITT. Keine Struct-Padding-Abhängigkeit, Pointer oder
 plattformabhängige `int`-Größen werden gespeichert. Nach dem Decodieren werden
 Wertebereiche, Kampagnenlänge, gespeicherte Wahl und zulässige Marktintervalle
-geprüft. Die ersten 208 Bytes haben dieselbe Belegung wie bisher. Danach folgen
-Kampagnenlänge und letztes Ereignisjahr (je ein Byte), die erste Wahl (17 Bytes),
-die vier damaligen Gesamtpunkte (je zwei Bytes) und die CRC16-Prüfsumme.
-Formatversionen 1 und 2 mit 210 Bytes bleiben lesbar; beim nächsten Speichern
-wird Version 3 geschrieben. Aktive Altpartien werden auf 60 Jahre erweitert;
+geprüft. Der 28-Byte-Kopf bleibt erhalten. Jeder Spieler belegt nun 47 statt
+45 Bytes: Kredit hat 32 Bit, der bisherige Rückstandsplatz enthält eine
+16-Bit-Geldanlage. Ab Offset 216 folgen Kampagnenlänge und letztes Ereignisjahr
+(je ein Byte), die erste Wahl (17 Bytes), die vier damaligen Gesamtpunkte
+(je zwei Bytes) und die CRC16-Prüfsumme.
+Formatversionen 1 und 2 mit 210 Bytes sowie Version 3 mit 237 Bytes bleiben lesbar;
+beim nächsten Speichern wird Version 4 geschrieben. Die Migration addiert alte
+Kredite und Rückstände verlustfrei und startet die Anlage bei null. Alte Werte
+über den damaligen Einzelgrenzen bleiben ungültig. Aktive Altpartien werden auf 60 Jahre erweitert;
 abgeschlossene Altpartien in Jahr 31 bleiben bei 30 Jahren und beendet. Die
 Migration verändert den Zufallszustand nicht. Gebäudefläche, Generation und
 amtierende Kaiser werden aus gespeicherten Werten abgeleitet.
 
 Die WASM-Brücke packt Spieler weiterhin in 22 Ganzzahlen, Jahresberichte in
-27. Ihr gemeinsamer Puffer fasst 64 Ganzzahlen. Der Wrapper akzeptiert nur
-passende Header und exakt 210 beziehungsweise 237 Byte lange Spielstände und
+42. Spieler und Bericht einer Vorschau füllen gemeinsam den Puffer mit
+64 Ganzzahlen. Kredit, Kreditkosten und Pflichtkosten verwenden ausreichend
+breite 32-Bit-Werte, auch für hohe migrierte Schulden. Der Wrapper akzeptiert nur
+passende Header und exakt 210, 237 beziehungsweise 245 Byte lange Spielstände und
 leert den Puffer vor jedem Ladevorgang. Der C64-Speicheradapter versucht bei
-abweichender Dateilänge zusätzlich das alte 210-Byte-Format; dieser Pfad wird
+abweichender Dateilänge zusätzlich die alten 237- und 210-Byte-Formate; dieser Pfad wird
 mit dem Dateisystem-Mock geprüft. Die zusätzliche VICE-Prüfung arbeitet mit
 echten SEQ-Dateien auf privaten Testdisketten; echte Hardware wurde nicht geprüft.
 
@@ -143,12 +156,18 @@ Texte werden aus dem emulierten Bildschirmspeicher gelesen, Screenshots aus dem
 VIC-II-Bild und der aktuellen VICE-Palette gewonnen. Der Test verändert keine
 Spielvariablen, um Jahresrunden oder Menüs zu überspringen. Für den zusätzlichen
 Migrationstest kann `KAISER_LEGACY_IMAGE` auf eine gesicherte ursprüngliche
-v1-Diskette zeigen. Ohne diese Datei wird nur dieser Zusatztest ausgelassen.
+v1-Diskette zeigen; `KAISER_LEGACY_V3_IMAGE` auf die frühere v3-Diskette.
+Ohne diese Dateien werden nur die jeweiligen Zusatztests ausgelassen.
 
 Die Tests prüfen Start, Eingaben, Bauauswahl, Vorschau, echte SEQ-Dateien auf
 der 1541, alle drei Slots, eine vollständige 60-Jahre-Einzelspielerpartie,
 beide Wahlen, Fortsetzen nach der ersten Wahl, Hofberichte, vier menschliche
-Spieler und Fehlerfälle. Der Programmstart verwendet Autostart-Warp. Die erste
+Spieler und Fehlerfälle. Der Finanztest verwendet echte Eingaben für Anlage,
+Entnahme, beide Zinssätze, Kreditaufnahme und Tilgung, freiwilligen Verkauf
+und automatische Bank-/Gebäudeverwertung. Vier menschliche Spieler sichern
+dabei eindeutige Marktzuteilungen innerhalb der kleinsten Außenmarktangebote.
+`--finance-only` führt diese Fälle gezielt aus, `--legacy-only` beide Migrationen.
+Der Programmstart verwendet Autostart-Warp. Die erste
 Jahresauswertung zur Zeitmessung läuft anschließend bei normalem PAL-Tempo;
 die weiteren Regressionen verwenden die dokumentierte VICE-Ressource
 `Speed=1000` zur Beschleunigung. VICE 3.10 bietet die frühere Ressource

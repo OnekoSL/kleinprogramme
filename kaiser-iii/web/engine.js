@@ -5,7 +5,7 @@
   const wasm = commonJS ? require('./engine-data.js') : globalThis.KAISER_CORE_WASM;
   const YEARS = 60;
   const PLAYERS = 4;
-  const SAVE_SIZE = 237;
+  const SAVE_SIZE = 245;
   const PLAYER_WIDTH = 22;
   const PACKED_WIDTH = 64;
   const BUILDING_LAND = Object.freeze([10, 20, 15, 10]);
@@ -32,7 +32,9 @@
       checkedInteger(order.build, 0, 255),
       checkedInteger(order.grain, -32768, 32767),
       checkedInteger(order.land, -32768, 32767),
-      checkedInteger(order.loan, -32768, 32767)
+      checkedInteger(order.loan, -32768, 32767),
+      checkedInteger(order.deposit ?? 0, -32768, 32767),
+      checkedInteger(order.sell ?? 0, 0, 255)
     ];
   }
 
@@ -44,14 +46,14 @@
     const who = (index) => checkedIndex(index, PLAYERS);
 
     function readOrder() {
-      return { tax: read(0), ration: read(1), build: read(2), grain: read(3), land: read(4), loan: read(5) };
+      return { tax: read(0), ration: read(1), build: read(2), grain: read(3), land: read(4), loan: read(5), deposit: read(6), sell: read(7) };
     }
 
     function readPlayer() {
       const building = range(8, 4);
       const buildingLand = building.reduce((sum, level, index) => sum + level * BUILDING_LAND[index], 0);
       return {
-        people: read(0), land: read(1), grain: read(2), cash: read(3), debt: read(4), arrears: read(5),
+        people: read(0), land: read(1), grain: read(2), cash: read(3), debt: read(4), savings: read(5),
         happy: read(6), title: read(7), building, buildingLand, farmland: Math.max(0, read(1) - buildingLand), human: read(12), persona: read(13),
         ratings: range(14, 5), totalRating: read(19), creditLimit: read(20), upkeep: read(21)
       };
@@ -65,7 +67,10 @@
         coverage: item(12), built: item(13), weather: item(14), promotion: item(15),
         imperialEvent: item(16), imperialIncome: item(17), courtCost: item(18),
         eventCash: item(19), eventGrain: item(20), eventPeople: item(21), eventHappy: item(22),
-        imperialCash: item(23), imperialGrain: item(24), imperialPeople: item(25), imperialHappy: item(26)
+        imperialCash: item(23), imperialGrain: item(24), imperialPeople: item(25), imperialHappy: item(26),
+        creditInterest: item(27), savingsInterest: item(28), sold: item(29), saleIncome: item(30),
+        forcedSavings: item(31), forcedBuildings: range(start + 32, 4), forcedGrain: item(36), forcedLand: item(37),
+        forcedIncome: item(38), repaid: item(39), loan: item(40), deposit: item(41)
       };
     }
 
@@ -146,8 +151,7 @@
       let decoded;
       try { decoded = decodeBase64(text); }
       catch { return false; }
-      if (![210, SAVE_SIZE].includes(decoded.length) || (decoded[5] | (decoded[6] << 8)) !== decoded.length) return false;
-      if (decoded[4] === 3 ? decoded.length !== SAVE_SIZE : ![1, 2].includes(decoded[4]) || decoded.length !== 210) return false;
+      if (({1:210, 2:210, 3:237, 4:SAVE_SIZE})[decoded[4]] !== decoded.length || (decoded[5] | (decoded[6] << 8)) !== decoded.length) return false;
       saveBytes.fill(0);
       saveBytes.set(decoded);
       return bindings.load() === 0;
@@ -161,9 +165,12 @@
       const cost = buildCost(index, building);
       return cost ? BUILDING_LAND[building] : 0;
     }
+    function saleValue(index, building) {
+      return bindings.sale_value(who(index), checkedIndex(building, 5));
+    }
 
     newGame(1);
-    return { newGame, world, defaultOrder, normalize, preview, aiOrder, settle, election, save, load, buildCost, buildingLandCost };
+    return { newGame, world, defaultOrder, normalize, preview, aiOrder, settle, election, save, load, buildCost, buildingLandCost, saleValue };
   }
 
   async function create() {

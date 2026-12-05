@@ -16,11 +16,146 @@ function rewriteSave(engine, change) {
   return data.toString('base64');
 }
 
+function legacySave(data, version) {
+  const old = Buffer.alloc(version === 3 ? 237 : 210);
+  data.copy(old, 0, 0, 28);
+  old[4] = version; old.writeUInt16LE(old.length, 5);
+  for (let i=0;i<4;i++) {
+    const from=28+i*47, to=28+i*45;
+    data.copy(old,to,from,from+8);
+    old.writeUInt16LE(Math.min(60000,data.readUInt32LE(from+8)),to+8);
+    data.copy(old,to+12,from+14,from+47);
+  }
+  if(version===3) data.copy(old,208,216,243);
+  return old;
+}
+
 function editState(engine, change) {
   assert.equal(engine.load(rewriteSave(engine, change)), true);
 }
 
-const playerStart = index => 28 + index * 45;
+const playerStart = index => 28 + index * 47;
+
+test('Bankanlage wird mit 5 Prozent verzinst; Kreditzins ist 10 Prozent und im Aufwand enthalten', async () => {
+  const engine = await create();
+  engine.newGame(1, 1);
+  const before = engine.save();
+  const result = engine.preview(0, {...engine.defaultOrder(), loan: 400, deposit: 1000});
+  assert.equal(result.player.savings, 1050);
+  assert.equal(result.report.savingsInterest, 50);
+  assert.equal(result.report.income, 250);
+  assert.equal(result.report.creditInterest, 40);
+  assert.equal(result.report.cost, 80);
+  assert.equal(result.player.cash, 1020);
+  assert.equal(result.player.debt, 400);
+  assert.equal(result.report.deposit, 1000);
+  assert.equal(engine.save(), before);
+  editState(engine, data => {
+    data.writeUInt16LE(0, playerStart(0)+6);
+    data.writeUInt16LE(1000, playerStart(0)+12);
+  });
+  const withdrawal=engine.normalize(0,{...engine.defaultOrder(),deposit:-500,grain:200});
+  assert.equal(withdrawal.deposit,-500);
+  assert.equal(withdrawal.grain,200,'Withdrawal is available for purchases this turn');
+  const minimum=engine.normalize(0,{...engine.defaultOrder(),deposit:-32768});
+  assert.equal(minimum.deposit,-1000);
+  assert.equal(engine.normalize(0,{...engine.defaultOrder(),deposit:32767}).deposit,0);
+  editState(engine,data=>data.writeUInt16LE(60000,playerStart(0)+6));
+  const capped=engine.preview(0,engine.defaultOrder());
+  assert.equal(capped.report.tax,0);
+  assert.equal(capped.report.income,capped.report.savingsInterest);
+  assert.equal(capped.player.cash,59960);
+});
+
+test('Freiwilliger Verkauf einer obersten Gebäudestufe erlöst 60 Prozent und gibt Land sofort frei', async () => {
+  const engine=await create(); engine.newGame(1,1);
+  editState(engine,data=>{
+    data[playerStart(0)+17]=2;
+    data.writeUInt16LE(0,playerStart(0)+6);
+  });
+  assert.equal(engine.saleValue(0,1),528);
+  const order=engine.normalize(0,{...engine.defaultOrder(),sell:2,build:2,grain:100});
+  assert.equal(order.build,4);
+  assert.equal(order.grain,100);
+  const result=engine.preview(0,order);
+  assert.equal(result.player.building[1],1);
+  assert.equal(result.player.farmland,280);
+  assert.equal(result.report.saleIncome,528);
+  assert.equal(result.report.sold,1);
+  assert.equal(result.report.harvest,1288,'Only the retained mill level produces this year');
+  assert.equal(result.report.cost,45);
+  assert.equal(result.report.income,200,'Asset sales are not recurring income');
+  assert.equal(result.player.cash,473);
+  assert.equal(engine.normalize(0,{...engine.defaultOrder(),sell:4}).sell,0);
+  editState(engine,data=>data.writeUInt16LE(59900,playerStart(0)+6));
+  const full=engine.preview(0,{...engine.defaultOrder(),sell:2,deposit:1000});
+  assert.equal(full.report.sold,4,'Reject the sale if its full price cannot be paid');
+  assert.equal(full.report.saleIncome,0);
+  assert.equal(full.player.building[1],2);
+});
+
+test('Kreditüberschreitung nutzt erst Anlage, danach Gebäudestufen, Korn und freies Land', async () => {
+  const engine=await create();
+  function fixture({savings=0,buildings=[0,0,0,0],grain=1000,land=300,debt=400,people=1000}={}) {
+    engine.newGame(1,1);
+    editState(engine,data=>{
+      const start=playerStart(0);
+      data.writeUInt16LE(people,start); data.writeUInt16LE(land,start+2);
+      data.writeUInt16LE(grain,start+4); data.writeUInt16LE(0,start+6);
+      data.writeUInt32LE(debt,start+8); data.writeUInt16LE(savings,start+12);
+      buildings.forEach((value,i)=>data[start+16+i]=value);
+    });
+    return engine.preview(0,{...engine.defaultOrder(),tax:0});
+  }
+  let result=fixture({savings:1000,buildings:[0,2,1,1]});
+  assert.equal(result.report.forcedSavings,45);
+  assert.deepEqual(result.report.forcedBuildings,[0,0,0,0]);
+  assert.equal(result.player.savings,1005);
+  assert.equal(result.report.repaid,45);
+  result=fixture({buildings:[0,2,1,1]});
+  assert.deepEqual(result.report.forcedBuildings,[0,1,0,0]);
+  assert.equal(result.report.forcedIncome,528);
+  assert.equal(result.report.forcedGrain,0);
+  assert.equal(result.report.forcedLand,0);
+  assert.equal(result.player.cash,483);
+  result=fixture();
+  assert.equal(result.report.forcedGrain,43);
+  assert.equal(result.report.forcedIncome,81);
+  assert.equal(result.report.forcedLand,0);
+  assert.equal(result.player.debt,400);
+  result=fixture({grain:0});
+  assert.ok(result.report.forcedLand>0);
+  assert.equal(result.report.forcedGrain,0);
+  assert.equal(result.player.debt,result.player.creditLimit,'Population loss also lowers the credit limit');
+  result=fixture({grain:0,land:50,debt:1000,people:100});
+  assert.equal(result.player.land,50);
+  assert.equal(result.player.debt,1104,'Unsecured debt is retained');
+  assert.equal(result.report.repaid,0);
+});
+
+test('Alte v3-Schulden werden verlustfrei zusammengeführt und hohe Zinsen bleiben auch nach 60 Jahren korrekt', async () => {
+  const engine=await create(); engine.newGame(1,1);
+  editState(engine,data=>{
+    const old=legacySave(data,3);
+    old.writeUInt16LE(60000,36); old.writeUInt16LE(60000,38);
+    old.writeUInt16LE(100,28); old.writeUInt16LE(50,30);
+    old.writeUInt16LE(0,32); old.writeUInt16LE(0,34);
+    return old;
+  });
+  assert.equal(engine.world().player[0].debt,120000);
+  assert.equal(engine.world().player[0].savings,0);
+  let previous=120000;
+  for(let year=1;year<=60;year++) {
+    const report=engine.settle([0,1,2,3].map(()=>({...engine.defaultOrder(),tax:0})))[0];
+    assert.ok(report.creditInterest>=Math.ceil(previous/10)-60);
+    assert.ok(report.cost>=report.creditInterest);
+    previous=engine.world().player[0].debt;
+    assert.ok(previous>120000);
+    assert.equal(engine.load(engine.save()),true);
+  }
+  assert.ok(previous>30000000);
+  assert.equal(engine.world().player[0].ratings[0],0);
+});
 
 test('Zwei Generationen bewahren die erste Wahl und alle Vermögenswerte über Jahr 30 hinaus', async () => {
   const engine = await create();
@@ -36,6 +171,8 @@ test('Zwei Generationen bewahren die erste Wahl und alle Vermögenswerte über J
   const saved = engine.save();
   assert.equal(engine.load(saved), true);
   assert.deepEqual(engine.world(), succession);
+  editState(engine,data=>legacySave(data,3));
+  assert.deepEqual(engine.world(), succession,'Migrating v3 preserves the first election, year and all holdings');
   for (let year = 31; year <= 60; year++) {
     engine.settle([0, 1, 2, 3].map(engine.aiOrder));
     assert.deepEqual(engine.world().firstElection, succession.firstElection);
@@ -50,8 +187,8 @@ test('Hofstaat und Kaiserzulage gelten in der Vorschau ohne Ereignisse und ohne 
   const engine = await create();
   engine.newGame(1, 1);
   editState(engine, data => {
-    data[11] = 31; data[209] = 30;
-    data[220] = 5; data[224] = 15; data[225] = 1;
+    data[11] = 31; data[217] = 30;
+    data[228] = 5; data[232] = 15; data[233] = 1;
   });
   const before = engine.save();
   const royal = engine.preview(0, engine.defaultOrder());
@@ -109,7 +246,7 @@ test('Aktive Legacy-Partien werden erweitert, abgeschlossene bleiben beendet und
     const rng = Buffer.from(engine.save(), 'base64').readUInt32LE(12);
     editState(engine, data => {
       data[4] = version; data[11] = year; data.writeUInt16LE(210, 5);
-      return data.subarray(0, 210);
+      return legacySave(data, data[4]);
     });
     const world = engine.world();
     assert.equal(world.campaignYears, year === 31 ? 30 : 60);
@@ -127,7 +264,7 @@ test('Aktive Legacy-Partien werden erweitert, abgeschlossene bleiben beendet und
   engine.newGame(1, 1);
   const before = engine.save();
   assert.equal(engine.load(rewriteSave(engine, data => { data[11] = 31; })), false, 'First election is required after year30');
-  assert.equal(engine.load(rewriteSave(engine, data => { data[209] = 1; })), false, 'An event cannot occur in an unsettled year');
+  assert.equal(engine.load(rewriteSave(engine, data => { data[217] = 1; })), false, 'An event cannot occur in an unsettled year');
   assert.equal(engine.load(Buffer.from(before, 'base64').subarray(0, 210).toString('base64')), false);
   assert.equal(engine.save(), before);
 });
@@ -148,7 +285,7 @@ test('Jede Gebäudestufe belegt sofort Ackerland; Wirkung und Unterhalt folgen n
     assert.equal(forecast.report.income, 200);
     assert.equal(engine.save(), before);
   }
-  editState(engine, data => { data[playerStart(0) + 15] = 1; });
+  editState(engine, data => { data[playerStart(0) + 17] = 1; });
   const next = engine.preview(0, engine.defaultOrder());
   assert.equal(next.report.harvest, 1288);
   assert.equal(next.report.cost, 45);
@@ -157,7 +294,7 @@ test('Jede Gebäudestufe belegt sofort Ackerland; Wirkung und Unterhalt folgen n
 test('Bebautes Land bleibt beim Verkauf erhalten, auch in alten Spielständen mit zu wenig Land', async () => {
   const engine = await create();
   engine.newGame(1, 1);
-  editState(engine, data => data.fill(3, playerStart(0) + 14, playerStart(0) + 18));
+  editState(engine, data => data.fill(3, playerStart(0) + 16, playerStart(0) + 20));
   assert.equal(engine.world().player[0].buildingLand, 165);
   assert.equal(engine.world().player[0].farmland, 135);
   assert.equal(engine.normalize(0, { ...engine.defaultOrder(), land: -200 }).land, -135);
@@ -168,14 +305,14 @@ test('Bebautes Land bleibt beim Verkauf erhalten, auch in alten Spielständen mi
     data.writeUInt16LE(1200, 18); data.writeUInt16LE(1200, 20);
     data.writeUInt16LE(60, 24); data.writeUInt16LE(60, 26);
     data.writeUInt16LE(210, 5);
-    return data.subarray(0, 210);
+    return legacySave(data, data[4]);
   });
   assert.equal(engine.world().player[0].farmland, 0);
   assert.equal(engine.normalize(0, { ...engine.defaultOrder(), land: -200 }).land, 0);
   const preview = engine.preview(0, engine.defaultOrder());
   assert.equal(preview.report.seed, 0);
   assert.equal(preview.report.harvest, 0);
-  assert.equal(Buffer.from(engine.save(), 'base64')[4], 3);
+  assert.equal(Buffer.from(engine.save(), 'base64')[4], 4);
 });
 
 test('Ein Bau benötigt die tatsächlich gekaufte Fläche und entfällt bei Marktknappheit ohne Baukosten', async () => {
@@ -185,7 +322,7 @@ test('Ein Bau benötigt die tatsächlich gekaufte Fläche und entfällt bei Mark
     data.writeUInt16LE(30, 24);
     for (let index = 0; index < 4; index++) data.writeUInt16LE(10000, playerStart(index) + 6);
     data.writeUInt16LE(50, playerStart(0) + 2);
-    data[playerStart(0) + 15] = 2;
+    data[playerStart(0) + 17] = 2;
   });
   const noLand = { ...engine.defaultOrder(), build: 1 };
   assert.equal(engine.preview(0, noLand).report.built, 4);
@@ -235,9 +372,9 @@ test('Originalaufträge normalisieren und eine Vorschau ohne Zustandsänderung a
   assert.equal(engine.buildCost(0, 1), 220);
 
   const order = engine.defaultOrder();
-  assert.deepEqual(order, { tax: 20, ration: 100, build: 4, grain: 0, land: 0, loan: 0 });
+  assert.deepEqual(order, { tax: 20, ration: 100, build: 4, grain: 0, land: 0, loan: 0, deposit: 0, sell: 0 });
   const normalized = engine.normalize(0, { tax: 90, ration: 95, build: 4, grain: 4000, land: 200, loan: 700 });
-  assert.deepEqual(normalized, { tax: 40, ration: 100, build: 4, grain: 904, land: 0, loan: 400 });
+  assert.deepEqual(normalized, { tax: 40, ration: 100, build: 4, grain: 904, land: 0, loan: 400, deposit: 0, sell: 0 });
 
   const start = engine.save();
   const projection = engine.preview(0, order);
@@ -254,7 +391,7 @@ test('Spielstände zwischen Instanzen fortsetzen und beschädigte Daten ablehnen
   engine.newGame(4, 0x80000001);
   engine.settle([0, 1, 2, 3].map(engine.aiOrder));
   const save = engine.save();
-  assert.equal(Buffer.from(save, 'base64').length, 237);
+  assert.equal(Buffer.from(save, 'base64').length, 245);
   assert.equal(restored.load(save), true);
   assert.deepEqual(restored.world(), engine.world());
 
@@ -289,17 +426,22 @@ async function campaign(humans, seed) {
         build: (year + index) % 5,
         grain: year % 2 ? year * 37 : -year * 13,
         land: year % 3 ? 15 + index : -40,
-        loan: year % 4 ? -160 : 950
+        loan: year % 4 ? -160 : 950,
+        deposit: year % 3 ? 250 : -400,
+        sell: year % 7 ? 0 : (year + index) % 4 + 1
       });
     });
-    for (const order of orders) lines.push(words([order.tax, order.ration, order.build, order.grain, order.land, order.loan]));
+    for (const order of orders) lines.push(words([order.tax, order.ration, order.build, order.grain, order.land, order.loan, order.deposit, order.sell]));
     for (const report of engine.settle(orders)) {
       lines.push(words([
-        report.tax, report.income, report.cost, report.harvest, report.food, report.need, report.seed, report.loss,
+        report.tax, report.income, report.cost, report.cost >>> 16, report.harvest, report.food, report.need, report.seed, report.loss,
         ...report.traded, report.population, report.event, report.coverage, report.built, report.weather, report.promotion,
         report.imperialEvent, report.imperialIncome, report.courtCost,
         report.eventCash, report.eventGrain, report.eventPeople, report.eventHappy,
-        report.imperialCash, report.imperialGrain, report.imperialPeople, report.imperialHappy
+        report.imperialCash, report.imperialGrain, report.imperialPeople, report.imperialHappy,
+        report.creditInterest, report.creditInterest >>> 16, report.savingsInterest, report.sold, report.saleIncome,
+        report.forcedSavings, ...report.forcedBuildings, report.forcedGrain, report.forcedLand,
+        report.forcedIncome, report.forcedIncome >>> 16, report.repaid, report.repaid >>> 16, report.loan, report.deposit
       ]));
     }
     lines.push(saveHex());
@@ -314,5 +456,5 @@ test('Zwei vollständige Partien stimmen mit der separat kompilierten C-Referenz
   const transcript = await campaign(0, 1) + await campaign(2, 0xc0ffee);
   const actual = createHash('sha256').update(transcript).digest('hex');
   // engine-parity.c, Zig 0.14.1 cc -std=c99 -O2 (Windows x64), stdout normalized to LF.
-  assert.equal(actual, 'e4e79e0f225c1d68d6956d4c6f6de6c00893133e33cd044db434d923227c2dec');
+  assert.equal(actual, '11e9e2c76c4544e524ad17abd4cfdb521f17cf9ad29f2193f631b82a53ddd8c5');
 });

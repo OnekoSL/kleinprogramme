@@ -1,18 +1,73 @@
 # Abnahme – Kaiser III
 
-## Browser und Quellstand v3 vom 5. Dezember 2026
+## Finanzregeln und C64-Build v4 vom 5. Dezember 2026
 
-Die aktuelle Browserfassung umfasst zwei Generationen und 60 Jahre, Wahlen
+Der aktuelle Stand vereinigt Kredit und Rückstände, ergänzt Geldanlagen mit
+5 Prozent Zinsen, behält 10 Prozent Kreditzins bei und erlaubt den Verkauf
+der obersten Gebäudestufe zu 60 Prozent ihres Baupreises. Kreditüberschreitungen
+werden aus Kasse, Anlage, Gebäuden, Korn und freiem Land getilgt; unbefriedigte
+Restschulden bleiben bestehen. Die 60-Jahre-Kampagne mit beiden Wahlen bleibt erhalten.
+
+- 15 WASM-Engine-Tests bestanden. Native C-Referenz und sim65 bestehen jeweils
+  **19.994 Prüfungen**, einschließlich 200 KI- und 120 Vergleichspartien mit
+  je 60 Jahren. Die bisherigen Zeit- und Balancegrenzen bleiben unverändert.
+- Höchster sim65-Messwert für drei KI-Entscheidungen und eine Jahresauswertung:
+  **3.941.175 CPU-Zyklen**, rechnerisch etwa **4,00 Sekunden PAL**.
+- C64 und Simulator verwenden cc65 V2.19, Git `0264732`, mit **`-Ors`**.
+  Bereits geprüfte KI-Aufträge werden für die zwei Ernteschätzungen nicht
+  erneut normalisiert. Die vollständigen Referenzpartien bleiben unverändert.
+- 43.123 Bytes PRG mit Ladeadresse `$0801`, 174.848 Bytes D64;
+  170 Programmblöcke und 494 freie Diskettenblöcke.
+- Statisches Speicherende `$B71A`, **6.374 Bytes** Abstand zur Stackobergrenze
+  `$D000`; der geforderte 4-KB-Abstand bleibt erhalten.
+- Zwei aufeinanderfolgende Builds sind bytegleich. Die PRG-Datei aus dem D64
+  entspricht bytegenau der separat gelieferten PRG. Aktuelle Prüfsummen stehen
+  in [dist/SHA256SUMS](../dist/SHA256SUMS).
+- Die beiden 6502-Referenzpartien stimmen vollständig mit WASM/native überein:
+  1.084 Zeilen, 164.680 Bytes mit LF-Zeilenenden, SHA-256
+  `11e9e2c76c4544e524ad17abd4cfdb521f17cf9ad29f2193f631b82a53ddd8c5`.
+
+GTK3VICE 3.10 mit echter 1541-Emulation prüft die Oberfläche über normale
+Tastatureingaben im emulierten C64; Spielvariablen werden nicht verändert:
+
+- Vollständige 60-Jahre-Partie, beide Wahlen, gespeicherte erste Wahl mit
+  unverändertem Ergebnis nach dem Laden, Dynastiesumme und vier menschliche Spieler.
+- Einzahlen, Abheben, beide Zinssätze, Kreditaufnahme und manuelle Tilgung;
+  freiwilliger Speicherverkauf für 108 Taler und dessen sofortige Wirkung.
+- Automatische Bankentnahme und erzwungener Gebäudeverkauf. Die zugehörigen
+  Viermenschenfälle bleiben innerhalb der garantierten Mindestangebote des
+  Marktes, damit die Zuteilung ohne Eingriff in Spielzustand oder RNG eindeutig ist.
+- Alle drei Slots, wechselnde Dateigenerationen, 245-Byte-v4-Dateien mit CRC,
+  Schreibschutz und volle Diskette mit weiterhin lesbarer letzter Sicherung.
+- Echte ältere Oberflächen erzeugen einen v1-Spielstand mit 210 Bytes und
+  einen v3-Spielstand mit 237 Bytes und 200 Talern Kredit. Nach Austausch allein
+  des Programms lädt v4 diese Dateien, erhält Besitz, Historie und RNG,
+  schreibt 245 Bytes und lädt die neuen Sicherungen erneut. Die Codec-Tests
+  prüfen außerdem das verlustfreie Zusammenlegen hoher alter Rückstände/Kredite.
+- Eine Jahresauswertung im C64 lief bei normalem PAL-Tempo in **4,391 Sekunden**,
+  einschließlich Monitor- und Anzeigeaufwand. Die weiteren langen UI-Fälle
+  verwenden `Speed=1000`.
+
+Die lokalen Nachweise liegen in `build/tests.txt`,
+`build/engine-parity-v4-6502.txt` und `build/vice/v4-ui-tests.txt`.
+Die gezielten Finanz- und Migrationsläufe stehen zusätzlich in
+`v4-finance-ui.txt` und `v4-legacy-ui.txt`. Echte C64-Hardware wurde nicht geprüft.
+
+Die folgenden Abschnitte dokumentieren ausschließlich die früheren Fassungen.
+
+## Historischer Browser- und Quellstand v3 vom 5. Dezember 2026
+
+Die damalige Browserfassung umfasst zwei Generationen und 60 Jahre, Wahlen
 nach Jahr 30 und 60 mit dauerhaft gespeicherter erster Wahl, Kaiseramt mit Hofstaat und Ereignissen, Gebäudeflächen
 und variable Märkte. **Elf Engine-Tests und 19.979 native C-Prüfungen** bestanden,
 einschließlich 200 KI- und 120 Vergleichspartien mit jeweils 60 Jahren. Zwei
 vollständige Partien stimmen zwischen WebAssembly und einer unabhängig
 kompilierten nativen C-Referenz überein. Details stehen in
-[Entwicklung und Tests](ENTWICKLUNG.md#regelversion-3-im-browser-prüfen).
+[Entwicklung und Tests](ENTWICKLUNG.md#regelversion-4-im-browser-prüfen).
 
-## C64-Build v3 vom 5. Dezember 2026
+## Historischer C64-Build v3 vom 5. Dezember 2026
 
-Die mitgelieferte Diskette und PRG-Datei sind auf **Version 3 mit 60 Jahren**
+Die damalige Diskette und PRG-Datei wurden auf **Version 3 mit 60 Jahren**
 aktualisiert. Gebaut wurde mit cc65 V2.19, Git `0264732`, und c1541 aus VICE 3.10.
 Die verwendeten Downloadarchive sind in [toolchain.json](../tools/toolchain.json)
 mit SHA-256-Werten dokumentiert. Zwei aufeinanderfolgende Builds lieferten
@@ -35,7 +90,8 @@ bytegenau mit dem Build überein.
   Nach der Schlusswahl erscheinen die Summe beider Wahlpunktzahlen und die
   Titelverteidigung beziehungsweise der Wechsel des Kaiserhauses.
 
-Aktuelle Artefakthashes stehen in [dist/SHA256SUMS](../dist/SHA256SUMS).
+Diese v3-Artefakte gehören zum Git-Stand `c93474af`; die heute unter `dist/`
+gelieferten Dateien sind Version 4.
 
 Die tatsächliche C64-Oberfläche wurde anschließend in GTK3VICE 3.10 mit
 1541-Laufwerksemulation geprüft:
@@ -60,7 +116,7 @@ Die tatsächliche C64-Oberfläche wurde anschließend in GTK3VICE 3.10 mit
   **4,266 Sekunden**, einschließlich Monitor- und Anzeigeaufwand. Die übrigen
   langen UI-Regressionen wurden anschließend mit `Speed=1000` beschleunigt.
 
-Screenshots und Protokolle stehen lokal unter `build/vice/`, insbesondere
+Die damaligen Protokolle stehen lokal unter `build/vice/`, insbesondere
 `v3-ui-tests.txt` für die vollständige Kampagne und `v3-ui-tests-tail.txt` für
 die anschließend geprüften Disketten-, Beobachter- und Migrationsfälle.
 Der Testadapter wurde für den längeren GTK-Start, die VICE-3.10-Ressource
