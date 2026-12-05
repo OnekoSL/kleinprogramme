@@ -10,10 +10,66 @@ vollständige Partien stimmen zwischen WebAssembly und einer unabhängig
 kompilierten nativen C-Referenz überein. Details stehen in
 [Entwicklung und Tests](ENTWICKLUNG.md#regelversion-3-im-browser-prüfen).
 
-Die mitgelieferte C64-Diskette und PRG-Datei sind weiterhin die historische
-**Fassung v1 mit 30 Jahren**. Für v3 wurden keine C64-Binärdateien erzeugt und
-keine VICE-, Hardware- oder C64-Zyklusprüfung durchgeführt. Die nachfolgenden
-Abnahmeergebnisse gelten ausschließlich für die damalige C64-Fassung v1.
+## C64-Build v3 vom 5. Dezember 2026
+
+Die mitgelieferte Diskette und PRG-Datei sind auf **Version 3 mit 60 Jahren**
+aktualisiert. Gebaut wurde mit cc65 V2.19, Git `0264732`, und c1541 aus VICE 3.10.
+Die verwendeten Downloadarchive sind in [toolchain.json](../tools/toolchain.json)
+mit SHA-256-Werten dokumentiert. Zwei aufeinanderfolgende Builds lieferten
+bytegleiche Dateien; die aus dem D64 zurückgelesene PRG-Datei stimmt ebenfalls
+bytegenau mit dem Build überein.
+
+- 43.833 Bytes PRG mit Ladeadresse `$0801`, 174.848 Bytes D64.
+- 173 Programmblöcke, 491 freie Diskettenblöcke.
+- Statisches Speicherende `$B8BD`, 5.955 Bytes Abstand zur Stackobergrenze
+  `$D000`; der Build verlangt mindestens 4.096 Bytes.
+- **19.979 Prüfungen bestanden im sim65-6502-Simulator**, einschließlich
+  200 KI- und 120 Vergleichspartien mit jeweils 60 Jahren.
+- Höchster Messwert für drei KI-Entscheidungen und eine Jahresauswertung:
+  **4.411.845 CPU-Zyklen**, rechnerisch etwa **4,48 Sekunden PAL**.
+  Der Simulator berücksichtigt keine VIC-II-Busbelegung.
+- Die beiden Referenzpartien von `web/engine-parity.c` stimmen auf dem 6502
+  vollständig mit WASM und der nativen C-Referenz überein. Das umfasst Aufträge,
+  alle Jahresberichte, Spielstandbytes und Wahlergebnisse.
+- Hofberichte und erste Wahl zeigen das abgeschlossene Regierungsjahr.
+  Nach der Schlusswahl erscheinen die Summe beider Wahlpunktzahlen und die
+  Titelverteidigung beziehungsweise der Wechsel des Kaiserhauses.
+
+Aktuelle Artefakthashes stehen in [dist/SHA256SUMS](../dist/SHA256SUMS).
+
+Die tatsächliche C64-Oberfläche wurde anschließend in GTK3VICE 3.10 mit
+1541-Laufwerksemulation geprüft:
+
+- Start, Vorschau, Aufträge und vollständige Einzelspielerpartie über 60 Jahre.
+- Erste Wahl nach Jahr 30, Speichern/Laden in Jahr 31 mit unverändertem
+  Wahlergebnis, Schlusswahl nach Jahr 60 und Dynastiesumme.
+- Vier menschliche Spieler mit jeweils eigener Übergabe und Entscheidung.
+- Alle drei Speicherplätze mit echten 237-Byte-SEQ-Dateien und gültiger CRC;
+  wechselnde Dateigenerationen und gespeicherte erste Wahl.
+- Schreibschutz und volle Diskette: Fehlermeldung, vorheriger Spielstand bleibt
+  anschließend ladbar.
+- Beobachterpartie bis Jahr 31: Jedes gewählte Kaiserhaus erhält die Zulage
+  und den Hofbericht mit korrektem Jahr; Jahr 32 bleibt erreichbar.
+- Echter aktiver v1-Spielstand: von der alten C64-Fassung über deren Oberfläche
+  gespeichert (210 Bytes), danach nur das Programm auf der Testdiskette ersetzt.
+  v3 lädt Besitz und Zufallszustand unverändert, speichert 237 Bytes und lädt
+  diese neue Sicherung erneut erfolgreich. Der abgeschlossene Altpartie-Fall
+  bleibt durch Codec- und Regeltests abgedeckt, da die alte Oberfläche am
+  Spielende keinen neuen Speicherstand mehr anlegen kann.
+- Eine Jahresauswertung mit drei KI-Spielern dauerte bei normalem PAL-Tempo
+  **4,266 Sekunden**, einschließlich Monitor- und Anzeigeaufwand. Die übrigen
+  langen UI-Regressionen wurden anschließend mit `Speed=1000` beschleunigt.
+
+Screenshots und Protokolle stehen lokal unter `build/vice/`, insbesondere
+`v3-ui-tests.txt` für die vollständige Kampagne und `v3-ui-tests-tail.txt` für
+die anschließend geprüften Disketten-, Beobachter- und Migrationsfälle.
+Der Testadapter wurde für den längeren GTK-Start, die VICE-3.10-Ressource
+`Speed` und den ausdrücklichen SEQ-Dateityp beim Auslesen mit c1541 angepasst.
+Die bestandene Kampagne wurde dabei unverändert für die folgenden Dateiprüfungen
+weiterverwendet; Spielvariablen wurden nicht manipuliert.
+
+Echte C64-Hardware wurde weiterhin nicht geprüft. Die nachfolgenden historischen
+Messwerte gehören ausschließlich zur früheren Fassung v1.
 
 ## Historische C64-Abnahme v1
 

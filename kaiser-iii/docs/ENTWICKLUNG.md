@@ -6,7 +6,13 @@
 - Entpacke [GTK3VICE 3.10 für Windows](https://github.com/VICE-Team/svn-mirror/releases/download/3.10.0/GTK3VICE-3.10-win64.zip) nach `tools/vice`, sodass `tools/vice/bin/c1541.exe` und `tools/vice/bin/x64sc.exe` vorhanden sind. `KAISER_VICE_DIR` kann auf eine vorhandene Installation zeigen.
 - Die optionalen UI-Tests benötigen Python 3 und verwenden dessen Standardbibliothek.
 
-Der ursprüngliche Build verwendet cc65 **V2.19** aus [Git-Stand a6530f4](https://github.com/cc65/cc65/tree/a6530f46914232c085c281c4bf84e87bd136596f). Der auf der cc65-Seite verlinkte Windows-Snapshot wird laufend ersetzt. Für einen bytegenauen Nachbau lässt sich cc65 aus dem angegebenen Git-Stand bauen. [Toolchain-Metadaten](../tools/toolchain.json) enthalten die SHA-256-Prüfsumme des damaligen Snapshots. Die [cc65-Lizenz](../tools/cc65-LICENSE.txt) stammt aus demselben Git-Stand.
+Der C64-Build v3 vom 05.12.2026 verwendet cc65 **V2.19 – Git 0264732** und
+VICE 3.10. Der auf der cc65-Seite verlinkte Windows-Snapshot wird laufend ersetzt;
+die [Toolchain-Metadaten](../tools/toolchain.json) halten deshalb die SHA-256-Werte
+beider verwendeten Archive fest. Zwei aufeinanderfolgende Builds lieferten
+bytegleiche PRG- und D64-Dateien. Die [cc65-Lizenz](../tools/cc65-LICENSE.txt)
+liegt bei. Die Angaben zum ursprünglichen Compilerstand `a6530f4` bleiben in den
+Metadaten unter `previousBuild` erhalten.
 
 ## Bauen
 
@@ -47,9 +53,16 @@ node --test web/engine.test.js
 Die SHA-256-Prüfsumme der C-Referenzausgabe mit LF-Zeilenenden steht im
 Engine-Test. Am 05.12.2026 stimmen die zwei vollständigen Referenzpartien mit
 der WASM-Ausgabe überein; elf Engine-Tests und 19.979 native C-Prüfungen
-einschließlich 200 KI- und 120 Vergleichspartien zu jeweils 60 Jahren bestehen. Die native Prüfung
-misst keine C64-Zyklen. Mangels cc65-/VICE-Installation wurde die C64-Ausgabe
-bei dieser Browsererweiterung nicht neu gebaut oder im Emulator geprüft.
+einschließlich 200 KI- und 120 Vergleichspartien zu jeweils 60 Jahren bestehen.
+Dieselben 19.979 Prüfungen bestehen nun auch mit cc65 im sim65-6502-Simulator.
+Der höchste gemessene Aufwand für drei KI-Entscheidungen und Jahresauswertung
+beträgt 4.411.845 CPU-Zyklen (rechnerisch etwa 4,48 Sekunden PAL). Die native
+Prüfung selbst misst keine C64-Zyklen.
+
+Auch `web/engine-parity.c` wurde mit `-t sim6502 -Oirs` gebaut. Die Ausgabe beider
+vollständigen Referenzpartien stimmt mit WASM und der nativen C-Referenz überein:
+1.084 Zeilen, 122.408 Bytes mit LF-Zeilenenden, SHA-256
+`e4e79e0f225c1d68d6956d4c6f6de6c00893133e33cd044db434d923227c2dec`.
 
 ## Module und Schnittstellen
 
@@ -95,7 +108,8 @@ Die WASM-Brücke packt Spieler weiterhin in 22 Ganzzahlen, Jahresberichte in
 passende Header und exakt 210 beziehungsweise 237 Byte lange Spielstände und
 leert den Puffer vor jedem Ladevorgang. Der C64-Speicheradapter versucht bei
 abweichender Dateilänge zusätzlich das alte 210-Byte-Format; dieser Pfad wird
-mit dem nativen Dateisystem-Mock geprüft, nicht auf echter Hardware.
+mit dem Dateisystem-Mock geprüft. Die zusätzliche VICE-Prüfung arbeitet mit
+echten SEQ-Dateien auf privaten Testdisketten; echte Hardware wurde nicht geprüft.
 
 Slot 1 verwendet `K3-1-A` und `K3-1-B`; entsprechend für Slots 2 und 3.
 Beim Laden gewinnt die höchste gültige Generation. Beim Speichern wird nur
@@ -127,12 +141,18 @@ Der Monitor bindet nur an `127.0.0.1:6513`. Jeder Lauf verwendet private
 Testdisketten unter `build/vice`; der gestartete Testprozess wird am Ende beendet.
 Texte werden aus dem emulierten Bildschirmspeicher gelesen, Screenshots aus dem
 VIC-II-Bild und der aktuellen VICE-Palette gewonnen. Der Test verändert keine
-Spielvariablen, um Jahresrunden oder Menüs zu überspringen.
+Spielvariablen, um Jahresrunden oder Menüs zu überspringen. Für den zusätzlichen
+Migrationstest kann `KAISER_LEGACY_IMAGE` auf eine gesicherte ursprüngliche
+v1-Diskette zeigen. Ohne diese Datei wird nur dieser Zusatztest ausgelassen.
 
 Die Tests prüfen Start, Eingaben, Bauauswahl, Vorschau, echte SEQ-Dateien auf
-der 1541, alle drei Slots, eine vollständige Einzelspielerpartie, die Wahl,
-vier menschliche Spieler und Fehlerfälle. Der Programmstart verwendet
-Autostart-Warp; danach laufen Jahresauswertung und Zeitmessung ohne Warp.
+der 1541, alle drei Slots, eine vollständige 60-Jahre-Einzelspielerpartie,
+beide Wahlen, Fortsetzen nach der ersten Wahl, Hofberichte, vier menschliche
+Spieler und Fehlerfälle. Der Programmstart verwendet Autostart-Warp. Die erste
+Jahresauswertung zur Zeitmessung läuft anschließend bei normalem PAL-Tempo;
+die weiteren Regressionen verwenden die dokumentierte VICE-Ressource
+`Speed=1000` zur Beschleunigung. VICE 3.10 bietet die frühere Ressource
+`WarpMode` nicht mehr an.
 
 Testergebnisse, Linkerkarte, Labeldatei, Artefakthashes und Screenshots liegen
 unter `build`. [Abnahme](ABNAHME.md) beschreibt den Stand und die Grenzen.

@@ -32,7 +32,11 @@ try {
     "BSS end: 0x$($bssEnd.ToString('X4')); gap to stack top: $gap bytes" | Tee-Object -FilePath build\memory.txt
     & $diskTool -format 'kaiser iii,k3' d64 dist\KaiserIII.d64 -write dist\kaiser3.prg 'kaiser iii' -list
     if ($LASTEXITCODE -ne 0) { throw 'D64-Erzeugung fehlgeschlagen.' }
-    Get-FileHash -LiteralPath dist\kaiser3.prg,dist\KaiserIII.d64 -Algorithm SHA256 | Format-Table | Out-String | Set-Content -LiteralPath build\artifacts.txt
+    $artifactHashes = Get-FileHash -LiteralPath dist\kaiser3.prg,dist\KaiserIII.d64 -Algorithm SHA256
+    $artifactHashes | Format-Table | Out-String | Set-Content -LiteralPath build\artifacts.txt
+    $artifactHashes | ForEach-Object {
+        $_.Hash.ToLowerInvariant() + '  ' + [System.IO.Path]::GetFileName($_.Path)
+    } | Set-Content -LiteralPath dist\SHA256SUMS -Encoding ascii
     if ($Test) {
         & $compiler -t sim6502 -Oirs -I src -m build\tests.map -o build\tests.prg @core tests\test.c
         if ($LASTEXITCODE -ne 0) { throw 'Test-Build fehlgeschlagen.' }

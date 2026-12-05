@@ -9,8 +9,8 @@ Die übrigen Fürsten übernimmt der Computer mit drei verschiedenen Strategien.
 
 Öffne [web/index.html](web/index.html) in einem aktuellen Browser. Die Partie
 läuft offline und verwendet den gemeinsamen C-Regelquelltext in der aktuellen
-Version 3 mit 60 Jahren. Die mitgelieferte C64-Diskette enthält noch die ältere
-Version 1 mit 30 Jahren; sie wurde für diese Browsererweiterung nicht neu gebaut.
+Version 3 mit 60 Jahren. Die mitgelieferte C64-Diskette verwendet dieselben
+Regeln und wurde am 5. Dezember 2026 neu gebaut.
 
 Wähle im Startmenü die Anzahl der Mitspielenden oder beobachte vier
 Computerfürsten. Im Jahresplan stehen positive Handelsmengen für Käufe und
@@ -22,10 +22,10 @@ Profil. Bei direkt geöffneten Dateien kann auch der Dateipfad eine Rolle spiele
 
 ## Auf dem C64 oder in VICE spielen
 
-Die folgenden Schritte starten die mitgelieferte **C64-Fassung v1 mit 30 Jahren**.
-Die Erweiterungen auf zwei Generationen, Gebäudeflächen und Kaiserereignisse
-gehören zur aktuellen Browserfassung und zum Quellstand. Ein neuer C64-Build
-und dessen Prüfung in VICE stehen noch aus.
+Die mitgelieferte **C64-Fassung v3 mit 60 Jahren** enthält beide Wahlen,
+Gebäudeflächen, wechselnde Märkte, Landesereignisse und das Kaiseramt mit Hofstaat.
+[D64-Diskette](dist/KaiserIII.d64), [einzelne PRG-Datei](dist/kaiser3.prg) und
+[SHA-256-Prüfsummen](dist/SHA256SUMS) stehen im Repository bereit.
 
 1. Lade [GTK3VICE 3.10 für Windows](https://github.com/VICE-Team/svn-mirror/releases/download/3.10.0/GTK3VICE-3.10-win64.zip) herunter und entpacke es nach `tools/vice`, sodass `tools/vice/bin/x64sc.exe` vorhanden ist. Für eine vorhandene Installation kann `KAISER_VICE_DIR` auf ihren Hauptordner zeigen.
 2. Öffne [Kaiser III starten.cmd](Kaiser%20III%20starten.cmd). VICE startet einen PAL-C64 mit einer 1541. Die erste Ladephase läuft beschleunigt und danach gilt normale Geschwindigkeit.
@@ -130,6 +130,11 @@ Programmversion die bisherige Arbeitsdiskette zuerst sichern und umbenennen;
 beim nächsten Start entsteht eine frische Arbeitskopie. Alte Spielstände bleiben
 auf der gesicherten Diskette.
 
+Zum Übernehmen alter Spielstände die SEQ-Dateien `K3-1-A`/`K3-1-B` bis
+`K3-3-A`/`K3-3-B` mit einem Disketteneditor auf die neue Arbeitsdiskette kopieren.
+Das neue Programm lädt die alten 210-Byte-Dateien und speichert danach im
+237-Byte-Format. Die gesicherte Originaldiskette behalten.
+
 ## Entwicklung und Nachweise
 
 - [Vollständiges Regelwerk und Zahlen](docs/REGELN.md)
@@ -137,8 +142,8 @@ auf der gesicherten Diskette.
 - [Abnahme und bekannte Grenzen](docs/ABNAHME.md)
 - [Quelltext](src/)
 
-Die angestrebten 45–60 Minuten sind noch durch menschliche Spieltests zu
-bestätigen. Automatisierte Partien prüfen Funktionsfähigkeit und erste Balance,
+Die Spieldauer der neuen 60-Jahre-Partie ist noch durch menschliche Spieltests
+zu bestimmen. Automatisierte Partien prüfen Funktionsfähigkeit und erste Balance,
 ersetzen aber keinen solchen Spieltest. Echte C64-Hardware wurde nicht geprüft.
 
 ### Browser-Regelkern neu bauen
@@ -158,5 +163,6 @@ Gebäudeflächen, variable Märkte und das Weiterladen älterer Spielstände.
 Der Quellstand verwendet Regelversion 3. Browser-Spielstände werden als Version
 3 gespeichert; Versionen 1 und 2 lassen sich weiter laden. Alte aktive Partien
 werden auf 60 Jahre erweitert; bereits abgeschlossene 30-Jahre-Partien bleiben
-abgeschlossen. Vorhandene C64-Binärdateien
-unter `dist/` werden erst durch einen erfolgreichen C64-Neubau aktualisiert.
+abgeschlossen. Die C64-Binärdateien unter `dist/` sind ebenfalls auf Version 3
+aktualisiert. Vorhandene Arbeitsdisketten unter `spielstand/` werden beim Build
+nicht verändert; sie können noch das ältere Programm enthalten.

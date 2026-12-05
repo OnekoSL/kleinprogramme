@@ -4,6 +4,7 @@
 /tools/vice/
 /tools/*.zip
 /dist/*.prg
+!/dist/kaiser3.prg
 /src/*.o
 /tests/*.o
 /tests/__pycache__/

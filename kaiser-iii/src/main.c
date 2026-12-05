@@ -31,12 +31,18 @@ static void footer(const char *s)
 {
     line(22); textcolor(COLOR_CYAN); text(2,23,s); textcolor(COLOR_WHITE);
 }
+static void year_header(U8 year)
+{
+    textcolor(COLOR_GRAY2); gotoxy(24,0);
+    cprintf("JAHR %2u / %u",year,game.world.campaign_years);
+    textcolor(COLOR_WHITE);
+}
 static void screen(const char *title)
 {
     clrscr(); textcolor(COLOR_YELLOW); text(2,0,"KAISER III");
     textcolor(COLOR_CYAN); text(2,2,title); line(3);
     textcolor(COLOR_GRAY2); gotoxy(24,0);
-    if(active) cprintf("JAHR %2u / %u",small(game.world.year,game.world.campaign_years),game.world.campaign_years); else cputs("C64 EDITION");
+    if(active) year_header((U8)small(game.world.year,game.world.campaign_years)); else cputs("C64 EDITION");
     textcolor(COLOR_WHITE);
 }
 static U8 key(void)
@@ -179,6 +185,17 @@ static void help(void)
     text(2,15,"DREI STIMMEN SIND DIE MEHRHEIT.");
     text(2,17,"SONST FOLGT EINE STICHWAHL.");
     text(2,19,"GLEICHE LEISTUNG: GETEILTER SIEG."); pause_page();
+    screen("KAISERAMT UND ERBE");
+    text(2,5,"JAHR 30: ERSTE WAHL, DANN DER ERBE.");
+    text(2,7,"BESITZ UND SCHULDEN BLEIBEN ERHALTEN.");
+    text(2,9,"JAHR 60: NACHFOLGEWAHL UM DIE KRONE.");
+    text(2,11,"ALLE 2-3 JAHRE: LANDESEREIGNIS.");
+    text(2,13,"KAISERHAUS: ZUSAETZLICHE EREIGNISSE,");
+    text(2,14,"Z.B. KRIEG, TRIBUT ODER HOFINTRIGE.");
+    text(2,16,"KAISERZULAGE: 180 TALER PRO JAHR.");
+    text(2,18,"HOFSTAAT: 120 TALER PLUS JE 25");
+    text(2,19,"EINWOHNER EIN WEITERER TALER.");
+    text(2,20,"DIE BEIDEN WAHLEN ZAEHLEN ZUSAMMEN."); pause_page();
 }
 static U8 slots(U8 saving)
 {
@@ -254,7 +271,7 @@ static void report_page(U8 i)
 {
     Report *r=&reports[i];
     screen(names[i]);
-    textcolor(COLOR_GRAY2); gotoxy(24,0); cprintf("JAHR %2u / %u",game.world.year-1,game.world.campaign_years); textcolor(COLOR_WHITE);
+    year_header(game.world.year-1);
     gotoxy(2,5); cprintf("WETTER: %u%%   %s",r->weather,r->weather<100 ? "SCHWACHE ERNTE" : "ERNTEZEIT");
     textcolor(COLOR_YELLOW); text(2,7,events[r->event]); textcolor(COLOR_WHITE);
     gotoxy(2,9); cprintf("HANDEL: KORN %+d  LAND %+d",r->traded[0],r->traded[1]);
@@ -271,6 +288,7 @@ static void report_page(U8 i)
     pause_page();
     if(r->court_cost || r->imperial_event) {
         screen("DAS KAISERAMT");
+        year_header(game.world.year-1);
         text(2,5,names[i]); text(2,7,imperial_events[r->imperial_event]);
         gotoxy(2,10); cprintf("KAISERZULAGE: %u TALER",r->imperial_income);
         gotoxy(2,12); cprintf("HOFSTAAT: %u TALER",r->court_cost);
@@ -282,15 +300,18 @@ static void report_page(U8 i)
 static void results(U8 first)
 {
     U8 i,k;
+    U16 points;
     if(first) election=game.world.first_election;
     else elect(&game.world,&election);
     screen("KAISERWAHL - DAS ERGEBNIS");
+    year_header(first ? ELECTION_INTERVAL : game.world.campaign_years);
     text(2,5,election.runoff ? "ENTSCHEIDUNG NACH STICHWAHL" : "MEHRHEIT IM ERSTEN WAHLGANG");
     for(k=0;k<5;++k) {
         gotoxy(2,7+2*k); cprintf("%-17s %s",electors[k],election.final[k]==NONE ? "ENTHAELT SICH" : names[election.final[k]]);
     }
     pause_page();
     screen("DIE KRONE DES REICHES");
+    year_header(first ? ELECTION_INTERVAL : game.world.campaign_years);
     for(i=0;i<4;++i) {
         textcolor(election.winners&(1U<<i) ? COLOR_YELLOW : COLOR_GRAY2);
         gotoxy(2,5+i*3); cprintf("%-11s %u STIMMEN  %3u PUNKTE",names[i],election.votes[i],first ? game.world.first_totals[i] : total_rating(&game.world,i));
@@ -300,7 +321,24 @@ static void results(U8 first)
     text(2,20,"BEI GLEICHSTAND: GETEILTER SIEG.");
     pause_page();
     if(first) message("DER ERBE UEBERNIMMT. WEITER BIS 60.");
-    else active=0;
+    else {
+        if(game.world.campaign_years==YEARS) {
+            screen("DIE BILANZ DER DYNASTIEN");
+            text(2,5,"WAHLPUNKTE NACH JAHR 30 UND 60");
+            for(i=0;i<4;++i) {
+                points=total_rating(&game.world,i);
+                gotoxy(2,8+3*i); cprintf("%-11s %3u + %3u = %4u",names[i],game.world.first_totals[i],points,game.world.first_totals[i]+points);
+                if(election.winners&(1U<<i)) {
+                    textcolor(COLOR_YELLOW);
+                    text(4,9+3*i,game.world.first_election.winners&(1U<<i) ? "DER SOHN BEHAELT DIE KRONE!" : "NEUES KAISERHAUS!");
+                    textcolor(COLOR_WHITE);
+                } else if(game.world.first_election.winners&(1U<<i)) text(4,9+3*i,"KAISERKRONE VERLOREN.");
+            }
+            text(2,20,"HOECHSTENS 1000 DYNASTIEPUNKTE.");
+            pause_page();
+        }
+        active=0;
+    }
 }
 static void play(void)
 {

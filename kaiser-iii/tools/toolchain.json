@@ -1,10 +1,26 @@
 {
   "toolchain": "cc65",
-  "version": "V2.19 - Git a6530f4",
-  "downloaded": "2026-10-14",
+  "version": "V2.19 - Git 0264732",
+  "downloaded": "2026-12-05",
   "source": "https://sourceforge.net/projects/cc65/files/cc65-snapshot-win32.zip/download",
   "archive": "cc65-snapshot-win32.zip",
-  "sha256": "607d7818ab63f1814a1b822eaf44045dab8265ee37be9ed1e9144b619ca4ec2e",
+  "sha256": "85038ef09e915f960d24639a56e7cfe5e2984adf2225bd6d1ceb74e70e9d8db6",
   "license": "cc65-LICENSE.txt",
-  "notes": "The source is a moving snapshot URL. The SHA-256 identifies the archive originally used to build Kaiser III."
+  "notes": "Moving official Windows snapshot; the hash identifies the compiler archive used for the C64 v3 build.",
+  "previousBuild": {
+    "toolchain": "cc65",
+    "version": "V2.19 - Git a6530f4",
+    "downloaded": "2026-10-14",
+    "source": "https://sourceforge.net/projects/cc65/files/cc65-snapshot-win32.zip/download",
+    "archive": "cc65-snapshot-win32.zip",
+    "sha256": "607d7818ab63f1814a1b822eaf44045dab8265ee37be9ed1e9144b619ca4ec2e",
+    "license": "cc65-LICENSE.txt",
+    "notes": "The source is a moving snapshot URL. The SHA-256 identifies the archive originally used to build Kaiser III."
+  },
+  "vice": {
+    "version": "3.10",
+    "source": "https://github.com/VICE-Team/svn-mirror/releases/download/3.10.0/GTK3VICE-3.10-win64.zip",
+    "archive": "GTK3VICE-3.10-win64.zip",
+    "sha256": "beb3791d90e98f7e012c0028f26fbaa6545c8fce676f852a67f8ad893dee9d08"
+  }
 }
