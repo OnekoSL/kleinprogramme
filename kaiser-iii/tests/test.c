@@ -3,7 +3,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef __CC65__
 #include <sim65.h>
+#endif
 
 static Game g,copy,loaded;
 static Order orders[4],o,n;
@@ -11,6 +13,7 @@ static Report reports[4],again[4],r;
 static Player p;
 static Election e;
 static U8 wire[SAVE_SIZE],files[6][SAVE_SIZE],exists[6],fault;
+static U16 file_sizes[6];
 static U16 checks;
 static U32 worst_cycles;
 static U16 wins[4],persona_wins[3],baseline_wins[3];
@@ -23,12 +26,14 @@ U8 disk_read(const char *name,U8 *data,U16 size)
 {
     U8 id=fileid(name);
     if(!exists[id]) return IO_MISSING;
+    if(file_sizes[id]!=size) return IO_CORRUPT;
     memcpy(data,files[id],size); return IO_OK;
 }
 U8 disk_write(const char *name,const U8 *data,U16 size)
 {
     U8 id=fileid(name);
     exists[id]=1;
+    file_sizes[id]=size;
     memcpy(files[id],data,fault ? size/2 : size);
     return fault ? fault : IO_OK;
 }
@@ -40,9 +45,13 @@ U8 disk_remove(const char *name)
 }
 static U32 cycles(void)
 {
+#ifdef __CC65__
     peripherals.counter.select=COUNTER_SELECT_CLOCKCYCLE_COUNTER;
     peripherals.counter.latch=0;
     return peripherals.counter.value32[0];
+#else
+    return 0; /* Host builds exercise rules; only sim65 measures C64 cycles. */
+#endif
 }
 static void fresh(void)
 {
@@ -52,7 +61,7 @@ static void fresh(void)
 }
 static void test_rules(void)
 {
-    U16 req[4]={1,1,1,1},out[4];
+    U16 req[4]={1,1,1,1},out[4],available;
     U8 i;
     fresh(); CHECK(valid_game(&g));
     o=orders[0]; o.tax=255; o.ration=0; o.grain=32767; o.land=32767; o.loan=(-32767-1); o.build=255;
@@ -77,9 +86,9 @@ static void test_rules(void)
     CHECK(p.cash==1660 && p.grain==900 && p.people==1030);
     CHECK(r.loss==270);
     o.build=1; preview(&g.world,0,&o,100,&p,&r);
-    CHECK(p.building[1]==1 && r.harvest==1200 && r.cost==40);
+    CHECK(p.building[1]==1 && r.harvest==1120 && r.cost==40);
     g.world.player[0]=p; o.build=NO_BUILD;
-    preview(&g.world,0,&o,100,&p,&r); CHECK(r.harvest==1380);
+    preview(&g.world,0,&o,100,&p,&r); CHECK(r.harvest==1288);
     fresh(); g.world.player[0].grain=0;
     preview(&g.world,0,&orders[0],100,&p,&r);
     CHECK(r.seed==0 && r.harvest==0 && r.food==0 && p.people<1000);
@@ -96,9 +105,10 @@ static void test_rules(void)
     allocate(req,50,0,out); CHECK(out[0]==5 && out[3]==20);
     CHECK(trade_return(10,2)<trade_cost(10,2));
     fresh();
+    available=g.world.supply[0];
     for(i=0;i<4;++i) { g.world.player[i].cash=10000; orders[i].grain=1000; }
     settle_year(&g,orders,reports);
-    for(i=0;i<4;++i) CHECK(reports[i].traded[0]==300);
+    for(i=0;i<4;++i) CHECK(reports[i].traded[0]==available/4);
     CHECK(g.world.price[0]==3);
     fresh(); orders[0].grain=-500; orders[1].grain=500;
     settle_year(&g,orders,reports); CHECK(reports[0].traded[0]==-500 && reports[1].traded[0]==500);
@@ -110,6 +120,37 @@ static void test_rules(void)
     settle_year(&g,orders,reports); settle_year(&copy,orders,again);
     CHECK(!memcmp(&g,&copy,sizeof(g))); CHECK(!memcmp(reports,again,sizeof(reports)));
     puts("Rules, allocation, delayed buildings, starvation, credit: PASS");
+}
+static void test_land_and_market(void)
+{
+    U8 i,b;
+    U16 sum;
+    fresh();
+    CHECK(occupied_land(&g.world.player[0])==0 && farmland(&g.world.player[0])==300);
+    for(b=0;b<4;++b) g.world.player[0].building[b]=3;
+    CHECK(occupied_land(&g.world.player[0])==165 && farmland(&g.world.player[0])==135);
+    o=orders[0]; o.land=-200;
+    normalize_order(&g.world,0,&o,&n); CHECK(n.land==-135);
+    g.world.player[0].land=50;
+    CHECK(valid_game(&g) && farmland(&g.world.player[0])==0);
+    normalize_order(&g.world,0,&o,&n); CHECK(n.land==0);
+    preview(&g.world,0,&o,100,&p,&r); CHECK(r.harvest==0 && r.seed==0);
+    fresh();
+    g.world.player[0].land=50; g.world.player[0].building[1]=2; g.world.player[0].cash=10000;
+    o=orders[0]; o.build=1;
+    preview(&g.world,0,&o,100,&p,&r); CHECK(r.built==NO_BUILD && p.building[1]==2);
+    o.land=10;
+    preview(&g.world,0,&o,100,&p,&r); CHECK(r.built==1 && farmland(&p)==0 && r.harvest==0);
+    fresh(); copy=g;
+    for(i=0;i<30;++i) {
+        settle_year(&g,orders,reports); settle_year(&copy,orders,again);
+        CHECK(valid_game(&g) && !memcmp(&g,&copy,sizeof(g)));
+        sum=g.world.supply[0]+g.world.demand[0];
+        CHECK(sum>=1200 && sum<=3600);
+        CHECK(g.world.supply[0]%100==0 && g.world.demand[0]%100==0);
+        CHECK(g.world.supply[1]%5==0 && g.world.demand[1]%5==0);
+    }
+    puts("Building land, protected sales, legacy shortage, variable markets: PASS");
 }
 static void test_election(void)
 {
@@ -132,9 +173,19 @@ static void test_election(void)
 static void test_saves(void)
 {
     U32 gen;
+    U16 crc;
     U8 i;
     fresh(); encode_save(&g,12,wire);
     CHECK(decode_save(wire,&copy,&gen)==0 && gen==12 && !memcmp(&g,&copy,sizeof(g)));
+    CHECK(wire[4]==3);
+    wire[4]=1; wire[5]=LEGACY_SAVE_SIZE; wire[6]=0;
+    crc=checksum(wire,LEGACY_SAVE_SIZE-2);
+    wire[LEGACY_SAVE_SIZE-2]=(U8)crc; wire[LEGACY_SAVE_SIZE-1]=(U8)(crc>>8);
+    CHECK(decode_save(wire,&copy,&gen)==0 && !memcmp(&g,&copy,sizeof(g)));
+    CHECK(disk_write("k3-3-a",wire,LEGACY_SAVE_SIZE)==0);
+    CHECK(storage_load(2,&copy)==0 && !memcmp(&g,&copy,sizeof(g)));
+    CHECK(disk_write("k3-3-a",wire,SAVE_SIZE)==0);
+    CHECK(storage_load(2,&copy)==IO_CORRUPT);
     wire[25]^=1; CHECK(decode_save(wire,&copy,&gen)==IO_CORRUPT);
     encode_save(&g,12,wire); wire[4]=99; CHECK(decode_save(wire,&copy,&gen)==IO_VERSION);
     CHECK(storage_save(0,&g)==0);
@@ -166,7 +217,7 @@ static void test_limits(void)
         g.world.player[i].happy=0;
         for(b=0;b<4;++b) g.world.player[i].building[b]=3;
     }
-    for(year=0;year<30;++year) {
+    for(year=0;year<YEARS;++year) {
         for(i=0;i<4;++i) {
             orders[i].tax=(U8)random_next(&state);
             orders[i].ration=(U8)random_next(&state);
@@ -193,7 +244,7 @@ static void simulate(U16 count,U8 baseline)
         game_init(&g,0,seed*7919UL+baseline);
         seat=seed%4;
         for(i=0;i<4;++i) g.world.player[i].persona=(((i+seed%4)%4)+seed/4)%3;
-        for(t=0;t<30;++t) {
+        for(t=0;t<YEARS;++t) {
             start=cycles();
             for(i=0;i<4;++i) {
                 if(i==1) start=cycles(); /* Exclude the human slot's AI stand-in. */
@@ -233,10 +284,14 @@ int main(int argc,char **argv)
 {
     U8 i;
     U16 count=argc>1 ? atoi(argv[1]) : 200;
-    test_rules(); test_election(); test_saves(); test_limits();
+    test_rules(); test_land_and_market(); test_election(); test_saves(); test_limits();
     simulate(count,0);
     for(i=1;i<=3;++i) simulate(40,i);
+#ifdef __CC65__
     printf("Worst cycles (THREE AI + year): %lu = %lu ms at PAL clock\n",worst_cycles,worst_cycles/985);
+#else
+    puts("Native C rules check; C64 cycle budget requires sim65.");
+#endif
     for(i=0;i<4;++i) printf("Seat %u wins: %u\n",i,wins[i]);
     for(i=0;i<3;++i) printf("Persona %u: wins %u/%u mean population %lu cash %lu rating %lu hungry years %u arrears years %u\n",i,persona_wins[i],personan[i],popsum[i]/personan[i],cashsum[i]/personan[i],scoresum[i]/personan[i],hunger[i],defaults[i]);
     for(i=0;i<3;++i) printf("Baseline %u wins %u/40\n",i,baseline_wins[i]);

@@ -10,7 +10,8 @@ typedef int32_t I32;
 #define PLAYERS 4
 #define ELECTORS 5
 #define BUILDINGS 4
-#define YEARS 30
+#define YEARS 60
+#define ELECTION_INTERVAL 30
 #define NO_BUILD 4
 #define NONE 255
 #define MONEY_MAX 60000U
@@ -22,7 +23,7 @@ typedef int32_t I32;
 #define TRADE_GRAIN_MAX 4000
 #define TRADE_LAND_MAX 200
 #define LOAN_MAX 4000
-#define SAVE_VERSION 1
+#define SAVE_VERSION 3
 
 typedef struct {
     U16 people, land, grain, cash, debt, arrears;
@@ -30,11 +31,18 @@ typedef struct {
     U8 history[5][ELECTORS];
 } Player;
 
+typedef struct {
+    U8 first[ELECTORS], final[ELECTORS], votes[PLAYERS];
+    U8 candidates, winners, runoff;
+} Election;
+
 /* The entire AI input: no RNG, pending orders, or future events. */
 typedef struct {
     Player player[PLAYERS];
     U16 price[2], supply[2], demand[2];
-    U8 year;
+    U8 year, campaign_years, last_event_year;
+    Election first_election;
+    U16 first_totals[PLAYERS];
 } World;
 typedef struct { World world; U32 rng; } Game;
 typedef struct {
@@ -45,14 +53,15 @@ typedef struct {
     U16 tax, income, cost, harvest, food, need, seed, loss;
     I16 traded[2], population;
     U8 event, coverage, built, weather, promotion;
+    U8 imperial_event;
+    U16 imperial_income, court_cost;
+    I16 event_cash, event_grain, event_people, event_happy;
+    I16 imperial_cash, imperial_grain, imperial_people, imperial_happy;
 } Report;
-typedef struct {
-    U8 first[ELECTORS], final[ELECTORS], votes[PLAYERS];
-    U8 candidates, winners, runoff;
-} Election;
 
 extern const U16 building_base[BUILDINGS];
 extern const U8 building_upkeep[BUILDINGS];
+extern const U8 building_land[BUILDINGS];
 extern const U8 title_threshold[3];
 extern const U8 weather_table[10];
 
@@ -64,6 +73,9 @@ void game_init(Game *g, U8 humans, U32 seed);
 void order_default(Order *o);
 U16 credit_limit(const Player *p);
 U16 build_cost(const Player *p, U8 b);
+U16 occupied_land(const Player *p);
+U16 farmland(const Player *p);
+U8 emperor_mask(const World *w);
 U16 upkeep(const Player *p);
 U16 trade_cost(U16 quantity, U16 price);
 U16 trade_return(U16 quantity, U16 price);

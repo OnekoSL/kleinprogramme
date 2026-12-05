@@ -18,7 +18,8 @@ static const char *titles[4]={"FREIHERR","GRAF","FUERST","HERZOG"};
 static const char *buildings[4]={"KORNSPEICHER","MUEHLE","MARKTHALLE","HOSPITAL"};
 static const char *effects[4]={"+1200 LAGER, WENIGER VERDERB","+15% ERTRAG BEI NORMALER ERNTE","+65 TALER JAHRESEINKOMMEN","GERINGERE KRANKHEITSVERLUSTE"};
 static const char *electors[5]={"SCHATZMEISTER","LANDESHUETER","BUERGERVERTRETER","BAUMEISTER","REICHSVERWALTER"};
-static const char *events[5]={"RUHIGES JAHR","KRANKHEIT","REPARATUREN","HANDELSCHANCE +120","LOKALE MEHRERNTE"};
+static const char *events[9]={"RUHIGES JAHR","KRANKHEIT","UNWETTERSCHAEDEN","HANDELSCHANCE","REICHE ERNTE","DUERRE","ZUWANDERUNG","VORRATSSCHAEDLINGE","SCHATZFUND"};
+static const char *imperial_events[7]={"KEIN BESONDERES HOFERREIGNIS","GRENZKRIEG","REICHSTRIBUT","HOFINTRIGE","REICHSTAG","KAISERHOCHZEIT","FRIEDENSVERTRAG"};
 static const char *errors[8]={"SPIELSTAND GESICHERT","KEIN SPIELSTAND VORHANDEN","SPIELSTAND BESCHAEDIGT","SCHREIB-/LESEFEHLER","DISKETTE VOLL","DISKETTE SCHREIBGESCHUETZT","LAUFWERK 8 NICHT BEREIT","ANDERE SPIELSTAND-VERSION"};
 
 static void line(U8 y)
@@ -35,7 +36,7 @@ static void screen(const char *title)
     clrscr(); textcolor(COLOR_YELLOW); text(2,0,"KAISER III");
     textcolor(COLOR_CYAN); text(2,2,title); line(3);
     textcolor(COLOR_GRAY2); gotoxy(24,0);
-    if(active) cprintf("JAHR %2u / 30",small(game.world.year,30)); else cputs("C64 EDITION");
+    if(active) cprintf("JAHR %2u / %u",small(game.world.year,game.world.campaign_years),game.world.campaign_years); else cputs("C64 EDITION");
     textcolor(COLOR_WHITE);
 }
 static U8 key(void)
@@ -87,6 +88,7 @@ static void overview(U8 i)
     gotoxy(2,9); cprintf("TALER     %5u   KORN %5u",p->cash,p->grain);
     gotoxy(2,11); cprintf("ZUFRIEDENHEIT %3u / 100",p->happy);
     gotoxy(2,13); cprintf("KREDIT %5u   RUECKSTAND %5u",p->debt,p->arrears);
+    gotoxy(2,14); cprintf("ACKER %u / BEBAUT %u",farmland(p),occupied_land(p));
     for(b=0;b<4;++b) { gotoxy(2,16+b); cprintf("%-15s STUFE %u",buildings[b],p->building[b]); }
     pause_page();
 }
@@ -113,7 +115,7 @@ static U8 building_menu(U8 current,U8 choose)
         screen("BAUVORHABEN");
         for(b=0;b<4;++b) {
             gotoxy(2,5+3*b); cprintf("%u %-13s STUFE %u/3",b+1,buildings[b],p->building[b]);
-            gotoxy(4,6+3*b); if(p->building[b]<3) cprintf("AUSBAU: %u TALER",build_cost(p,b)); else cputs("VOLL AUSGEBAUT");
+            gotoxy(4,6+3*b); if(p->building[b]<3) cprintf("%u TALER + %u LAND",build_cost(p,b),building_land[b]); else cputs("VOLL AUSGEBAUT");
             textcolor(COLOR_GRAY2); text(4,7+3*b,effects[b]); textcolor(COLOR_WHITE);
         }
         text(2,18,"WIRKUNG AB DEM FOLGENDEN JAHR.");
@@ -135,7 +137,7 @@ static void council(void)
         gotoxy(2,9+2*k); cprintf("%-17s",electors[k]);
         for(i=0;i<4;++i) { gotoxy(20+4*i,9+2*k); cprintf("%3u",rating(&game.world,i,k)); }
     }
-    text(2,20,"KAISERWAHL NACH JAHR 30."); footer("RETURN: STIMMEN   Z: ZURUECK");
+    text(2,20,"KAISERWAHL NACH JAHR 30 UND 60."); footer("RETURN: STIMMEN   Z: ZURUECK");
     do { c=key(); } while(c!='Z' && c!=CH_ENTER);
     if(c=='Z') return;
     screen("AKTUELLE UNTERSTUETZUNG");
@@ -148,7 +150,7 @@ static void council(void)
 static void help(void)
 {
     screen("SO REGIERST DU");
-    text(2,5,"30 JAHRE. VIER LAENDER. EINE KRONE.");
+    text(2,5,"60 JAHRE. ZWEI GENERATIONEN.");
     text(2,7,"1. VORRAETE UND SCHULDEN PRUEFEN.");
     text(2,9,"2. STEUERN UND VERSORGUNG FESTLEGEN.");
     text(2,11,"3. HANDEL UND EINEN AUSBAU PLANEN.");
@@ -252,7 +254,7 @@ static void report_page(U8 i)
 {
     Report *r=&reports[i];
     screen(names[i]);
-    textcolor(COLOR_GRAY2); gotoxy(24,0); cprintf("JAHR %2u / 30",game.world.year-1); textcolor(COLOR_WHITE);
+    textcolor(COLOR_GRAY2); gotoxy(24,0); cprintf("JAHR %2u / %u",game.world.year-1,game.world.campaign_years); textcolor(COLOR_WHITE);
     gotoxy(2,5); cprintf("WETTER: %u%%   %s",r->weather,r->weather<100 ? "SCHWACHE ERNTE" : "ERNTEZEIT");
     textcolor(COLOR_YELLOW); text(2,7,events[r->event]); textcolor(COLOR_WHITE);
     gotoxy(2,9); cprintf("HANDEL: KORN %+d  LAND %+d",r->traded[0],r->traded[1]);
@@ -260,18 +262,28 @@ static void report_page(U8 i)
     gotoxy(2,13); cprintf("EINKOMMEN %u   PFLICHTKOSTEN %u",r->income,r->cost);
     gotoxy(2,15); cprintf("EINWOHNER %+d   LAGERVERLUST %u",r->population,r->loss);
     gotoxy(2,17); cprintf("BAU: %s",r->built<4 ? buildings[r->built] : "KEIN AUSBAU");
-    if(orders[i].build<4 && r->built==NO_BUILD) text(2,18,"BAU ENTFALLEN: GELD ODER RUECKSTAND.");
+    if(orders[i].build<4 && r->built==NO_BUILD) text(2,18,"BAU: ZU WENIG GELD/LAND ODER SCHULD.");
     if(r->coverage<100) text(2,19,"ZU WENIG NAHRUNG: ABWANDERUNG.");
     else if(game.world.player[i].arrears) text(2,19,"RUECKSTAENDE BELASTEN DAS LAND.");
     else if(orders[i].tax>20) text(2,19,"HOHE STEUERN SENKEN ZUFRIEDENHEIT.");
     else text(2,19,"GUTE VERSORGUNG STAERKT DAS LAND.");
     if(r->promotion) { textcolor(COLOR_YELLOW); text(2,20,"NEUER ADELSTITEL!"); textcolor(COLOR_WHITE); }
     pause_page();
+    if(r->court_cost || r->imperial_event) {
+        screen("DAS KAISERAMT");
+        text(2,5,names[i]); text(2,7,imperial_events[r->imperial_event]);
+        gotoxy(2,10); cprintf("KAISERZULAGE: %u TALER",r->imperial_income);
+        gotoxy(2,12); cprintf("HOFSTAAT: %u TALER",r->court_cost);
+        gotoxy(2,15); cprintf("EREIGNIS: %+d TALER / %+d KORN",r->imperial_cash,r->imperial_grain);
+        gotoxy(2,17); cprintf("MENSCHEN %+d / ZUFRIEDENHEIT %+d",r->imperial_people,r->imperial_happy);
+        pause_page();
+    }
 }
-static void results(void)
+static void results(U8 first)
 {
     U8 i,k;
-    elect(&game.world,&election);
+    if(first) election=game.world.first_election;
+    else elect(&game.world,&election);
     screen("KAISERWAHL - DAS ERGEBNIS");
     text(2,5,election.runoff ? "ENTSCHEIDUNG NACH STICHWAHL" : "MEHRHEIT IM ERSTEN WAHLGANG");
     for(k=0;k<5;++k) {
@@ -281,18 +293,23 @@ static void results(void)
     screen("DIE KRONE DES REICHES");
     for(i=0;i<4;++i) {
         textcolor(election.winners&(1U<<i) ? COLOR_YELLOW : COLOR_GRAY2);
-        gotoxy(2,5+i*3); cprintf("%-11s %u STIMMEN  %3u PUNKTE",names[i],election.votes[i],total_rating(&game.world,i));
+        gotoxy(2,5+i*3); cprintf("%-11s %u STIMMEN  %3u PUNKTE",names[i],election.votes[i],first ? game.world.first_totals[i] : total_rating(&game.world,i));
         if(election.winners&(1U<<i)) text(4,6+i*3,"KAISERWUERDE ERRUNGEN!");
     }
     textcolor(COLOR_WHITE); text(2,19,"STIMMENGLEICH: GESAMTWERT ENTSCHEIDET.");
     text(2,20,"BEI GLEICHSTAND: GETEILTER SIEG.");
-    pause_page(); active=0;
+    pause_page();
+    if(first) message("DER ERBE UEBERNIMMT. WEITER BIS 60.");
+    else active=0;
 }
 static void play(void)
 {
-    U8 c,i,humans;
+    U8 c,i,humans,succession_shown=0;
     while(active) {
-        if(game.world.year>30) { results(); return; }
+        if(game.world.year>game.world.campaign_years) { results(0); return; }
+        if(game.world.year==31 && game.world.campaign_years==YEARS && !succession_shown) {
+            results(1); succession_shown=1;
+        }
         screen("DER JAHRESANFANG");
         for(i=0;i<4;++i) {
             textcolor(game.world.player[i].human ? COLOR_YELLOW : COLOR_CYAN);
@@ -308,7 +325,7 @@ static void play(void)
         if(c=='6') council();
         if(c=='H') help();
         if(c=='S') slots(1);
-        if(c=='L') slots(0);
+        if(c=='L' && slots(0)) succession_shown=0;
         if(c=='M' && yes("PARTIE VERLASSEN? VORHER GESPEICHERT?")) { active=0; return; }
         if(c!=CH_ENTER) continue;
         humans=0;
@@ -336,7 +353,7 @@ int main(void)
         text(12,5,"*     *     *"); text(12,6,"|  *  |  *  |"); text(12,7,"|__|__|__|__|"); text(12,8,"=============");
         textcolor(COLOR_WHITE);
         text(8,11,"1  NEUES SPIEL"); text(8,13,"2  SPIEL LADEN"); text(8,15,"3  SO WIRD GESPIELT"); text(8,17,"4  COMPUTER BEOBACHTEN");
-        textcolor(COLOR_GRAY2); text(6,20,"30 JAHRE AUF DEM WEG ZUR KRONE"); footer("1-4: AUSWAEHLEN");
+        textcolor(COLOR_GRAY2); text(6,20,"60 JAHRE. VATER UND ERBE."); footer("1-4: AUSWAEHLEN");
         c=key();
         if(c=='3') help();
         if(c=='2' && slots(0)) play();

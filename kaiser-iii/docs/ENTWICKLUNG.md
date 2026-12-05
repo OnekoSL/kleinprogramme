@@ -30,6 +30,27 @@ nicht angefasst. Die optionale OpenCBM-DLL wird für reine Imagearbeit nicht ben
 
 Nach Änderungen am Quelltext oder Compiler erneut bauen. Das Buildskript übernimmt alle Module in einem Aufruf.
 
+### Regelversion 3 im Browser prüfen
+
+Mit Zig 0.14.1 und Node.js lassen sich Browserkern und eine unabhängige native
+C-Referenz bauen. Die folgenden Befehle laufen im Projektordner; `build/` muss
+vorher existieren.
+
+```text
+node web/build-engine.mjs
+zig cc -std=c99 -O2 -I src src/rules.c src/ai.c src/save.c web/engine-parity.c -o build/engine-parity.exe
+zig cc -std=c99 -O2 -I src src/rules.c src/ai.c src/save.c tests/test.c -o build/rules-tests.exe
+build/rules-tests.exe 200
+node --test web/engine.test.js
+```
+
+Die SHA-256-Prüfsumme der C-Referenzausgabe mit LF-Zeilenenden steht im
+Engine-Test. Am 05.12.2026 stimmen die zwei vollständigen Referenzpartien mit
+der WASM-Ausgabe überein; elf Engine-Tests und 19.979 native C-Prüfungen
+einschließlich 200 KI- und 120 Vergleichspartien zu jeweils 60 Jahren bestehen. Die native Prüfung
+misst keine C64-Zyklen. Mangels cc65-/VICE-Installation wurde die C64-Ausgabe
+bei dieser Browsererweiterung nicht neu gebaut oder im Emulator geprüft.
+
 ## Module und Schnittstellen
 
 | Modul | Verantwortung |
@@ -55,11 +76,26 @@ es gibt keine parallelen oder interruptgesteuerten Spielaufrufe.
 
 ## Speichern
 
-Ein Spielstand besteht aus **210 Bytes**: Kennung `K3SV`, Formatversion 1,
+Ein Spielstand besteht aus **237 Bytes**: Kennung `K3SV`, Formatversion 3,
 Länge, 32-Bit-Generationsnummer, vollständig explizit in Little Endian codierter
 Spielzustand und CRC16-CCITT. Keine Struct-Padding-Abhängigkeit, Pointer oder
 plattformabhängige `int`-Größen werden gespeichert. Nach dem Decodieren werden
-Wertebereiche und feste Marktparameter geprüft.
+Wertebereiche, Kampagnenlänge, gespeicherte Wahl und zulässige Marktintervalle
+geprüft. Die ersten 208 Bytes haben dieselbe Belegung wie bisher. Danach folgen
+Kampagnenlänge und letztes Ereignisjahr (je ein Byte), die erste Wahl (17 Bytes),
+die vier damaligen Gesamtpunkte (je zwei Bytes) und die CRC16-Prüfsumme.
+Formatversionen 1 und 2 mit 210 Bytes bleiben lesbar; beim nächsten Speichern
+wird Version 3 geschrieben. Aktive Altpartien werden auf 60 Jahre erweitert;
+abgeschlossene Altpartien in Jahr 31 bleiben bei 30 Jahren und beendet. Die
+Migration verändert den Zufallszustand nicht. Gebäudefläche, Generation und
+amtierende Kaiser werden aus gespeicherten Werten abgeleitet.
+
+Die WASM-Brücke packt Spieler weiterhin in 22 Ganzzahlen, Jahresberichte in
+27. Ihr gemeinsamer Puffer fasst 64 Ganzzahlen. Der Wrapper akzeptiert nur
+passende Header und exakt 210 beziehungsweise 237 Byte lange Spielstände und
+leert den Puffer vor jedem Ladevorgang. Der C64-Speicheradapter versucht bei
+abweichender Dateilänge zusätzlich das alte 210-Byte-Format; dieser Pfad wird
+mit dem nativen Dateisystem-Mock geprüft, nicht auf echter Hardware.
 
 Slot 1 verwendet `K3-1-A` und `K3-1-B`; entsprechend für Slots 2 und 3.
 Beim Laden gewinnt die höchste gültige Generation. Beim Speichern wird nur

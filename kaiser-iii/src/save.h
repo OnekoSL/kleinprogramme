@@ -1,7 +1,8 @@
 #ifndef KAISER_SAVE_H
 #define KAISER_SAVE_H
 #include "game.h"
-#define SAVE_SIZE 210
+#define SAVE_SIZE 237
+#define LEGACY_SAVE_SIZE 210
 #define IO_OK 0
 #define IO_MISSING 1
 #define IO_CORRUPT 2

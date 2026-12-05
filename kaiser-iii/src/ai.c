@@ -20,7 +20,7 @@ void ai_order(const World *w, U8 who, Order *out)
         need=small(p->cash/3,LOAN_MAX);
         base.loan=-(I16)need;
     }
-    area=small(p->land,p->people/3);
+    area=small(farmland(p),p->people/3);
     expected=(U16)((U32)area*4*(100U+p->building[1]*15U)*70/10000UL);
     need=(U16)((U32)p->people*base.ration/100)+(area+9)/10;
     reserve=p->people/(persona==0 ? 2 : 3);
@@ -46,7 +46,7 @@ void ai_order(const World *w, U8 who, Order *out)
             o.build=b-1;
         }
         if(b==5) {
-            if(p->land>=p->people/3+50 || budget<300) continue;
+            if(farmland(p)>=p->people/3+50 || budget<300) continue;
             o.land=affordable(budget-150,w->price[1],30);
         }
         normalize_order(w,who,&o,&norm);
@@ -60,7 +60,7 @@ void ai_order(const World *w, U8 who, Order *out)
         val-=(I32)avg.arrears*4+avg.debt;
         if(norm.build<4 && ar.built==norm.build) {
             /* Capital utility falls as the election approaches. */
-            cost=(YEARS+2-w->year)*6;
+            cost=((w->year<=ELECTION_INTERVAL ? ELECTION_INTERVAL : w->campaign_years)+2-w->year)*6;
             if(norm.build==0) cost+=ar.loss/2;
             if(norm.build==1) cost+=p->people/4;
             if(norm.build==2) cost+=persona==1 ? 170 : 80;

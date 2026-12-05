@@ -1,4 +1,21 @@
-# Abnahme – Kaiser III v1
+# Abnahme – Kaiser III
+
+## Browser und Quellstand v3 vom 5. Dezember 2026
+
+Die aktuelle Browserfassung umfasst zwei Generationen und 60 Jahre, Wahlen
+nach Jahr 30 und 60 mit dauerhaft gespeicherter erster Wahl, Kaiseramt mit Hofstaat und Ereignissen, Gebäudeflächen
+und variable Märkte. **Elf Engine-Tests und 19.979 native C-Prüfungen** bestanden,
+einschließlich 200 KI- und 120 Vergleichspartien mit jeweils 60 Jahren. Zwei
+vollständige Partien stimmen zwischen WebAssembly und einer unabhängig
+kompilierten nativen C-Referenz überein. Details stehen in
+[Entwicklung und Tests](ENTWICKLUNG.md#regelversion-3-im-browser-prüfen).
+
+Die mitgelieferte C64-Diskette und PRG-Datei sind weiterhin die historische
+**Fassung v1 mit 30 Jahren**. Für v3 wurden keine C64-Binärdateien erzeugt und
+keine VICE-, Hardware- oder C64-Zyklusprüfung durchgeführt. Die nachfolgenden
+Abnahmeergebnisse gelten ausschließlich für die damalige C64-Fassung v1.
+
+## Historische C64-Abnahme v1
 
 Grundabnahme: **14. Oktober 2026**. Zielsystem: PAL-C64, 64 KB RAM, 1541 auf Laufwerk 8.
 

@@ -1,11 +1,31 @@
 # Kaiser III (2026)
 
-In diesem eigenständig entwickelten Wirtschaftsspiel für den C64 regieren vier
-Fürsten 30 Jahre, handeln mit Getreide und Land und konkurrieren um die Stimmen
-von fünf Kurfürsten. Bis zu vier Menschen spielen an einer Tastatur. Die übrigen
-Fürsten übernimmt der Computer mit drei verschiedenen Strategien.
+In diesem eigenständig entwickelten Wirtschaftsspiel regieren vier
+Fürsten über zwei Generationen 60 Jahre, handeln mit Getreide und Land und konkurrieren um die Stimmen
+von fünf Kurfürsten. Bis zu vier Menschen wechseln sich am selben Gerät ab.
+Die übrigen Fürsten übernimmt der Computer mit drei verschiedenen Strategien.
 
-## Starten
+## Im Browser spielen
+
+Öffne [web/index.html](web/index.html) in einem aktuellen Browser. Die Partie
+läuft offline und verwendet den gemeinsamen C-Regelquelltext in der aktuellen
+Version 3 mit 60 Jahren. Die mitgelieferte C64-Diskette enthält noch die ältere
+Version 1 mit 30 Jahren; sie wurde für diese Browsererweiterung nicht neu gebaut.
+
+Wähle im Startmenü die Anzahl der Mitspielenden oder beobachte vier
+Computerfürsten. Im Jahresplan stehen positive Handelsmengen für Käufe und
+negative für Verkäufe.
+
+Unter **Spielstände** stehen drei lokale Speicherplätze bereit. Speichern ist
+am Jahresanfang möglich. Die Speicherplätze gehören zum verwendeten Browser und
+Profil. Bei direkt geöffneten Dateien kann auch der Dateipfad eine Rolle spielen.
+
+## Auf dem C64 oder in VICE spielen
+
+Die folgenden Schritte starten die mitgelieferte **C64-Fassung v1 mit 30 Jahren**.
+Die Erweiterungen auf zwei Generationen, Gebäudeflächen und Kaiserereignisse
+gehören zur aktuellen Browserfassung und zum Quellstand. Ein neuer C64-Build
+und dessen Prüfung in VICE stehen noch aus.
 
 1. Lade [GTK3VICE 3.10 für Windows](https://github.com/VICE-Team/svn-mirror/releases/download/3.10.0/GTK3VICE-3.10-win64.zip) herunter und entpacke es nach `tools/vice`, sodass `tools/vice/bin/x64sc.exe` vorhanden ist. Für eine vorhandene Installation kann `KAISER_VICE_DIR` auf ihren Hauptordner zeigen.
 2. Öffne [Kaiser III starten.cmd](Kaiser%20III%20starten.cmd). VICE startet einen PAL-C64 mit einer 1541. Die erste Ladephase läuft beschleunigt und danach gilt normale Geschwindigkeit.
@@ -19,7 +39,7 @@ LOAD"*",8,1
 RUN
 ```
 
-## Bedienung
+### C64-Steuerung
 
 - **1 Neues Spiel:** Anzahl menschlicher Spieler eingeben, mit RETURN bestätigen.
   RETURN ohne Eingabe übernimmt den angezeigten Wert. Die übrigen Plätze sind KI.
@@ -58,6 +78,10 @@ Beginne mit 20 Prozent Steuern und normaler Versorgung. Sieh dir vor einem Bau
 die Vorräte und die Vorschau an. Eine Mühle verbessert die nächste Ernte;
 ein Speicher hilft gegen Verderb. Halte Geld für eine schlechte Ernte zurück.
 Das Land benötigt Arbeitskräfte und Saatgut, nicht nur eine große Fläche.
+Gebäude belegen je Stufe 10 Land (Kornspeicher), 20 (Mühle), 15 (Markthalle)
+oder 10 (Hospital). Diese Fläche fehlt sofort beim Kornanbau. Prüfe deshalb
+vor dem Ausbau die verbleibende Ackerfläche. Korn- und Landangebote schwanken
+von Jahr zu Jahr; der Markt zeigt die für dieses Jahr verfügbaren Mengen.
 
 Die Vorschau ist **keine Zusage**: Sie unterstellt eine durchschnittliche Ernte,
 vollständige Handelsausführung und kein Zufallsereignis. Die Außenmarktmenge ist
@@ -71,7 +95,15 @@ Rückstände bleiben jedoch bestehen.
 
 ## Gewinnen
 
-Nach dem 30. Jahresbericht folgt die Kaiserwahl. Die Kurfürsten vergleichen die
+Nach dem 30. Jahresbericht folgt die erste Kaiserwahl. Der Erbe übernimmt die
+bisherigen Güter und Verpflichtungen; nach Jahr 60 folgt die Nachfolgewahl.
+Der Kaiser erhält in der zweiten Generation jährlich 180 Taler, muss aber
+einen Hofstaat mit 120 Talern zuzüglich Einwohnern / 25 unterhalten. Eigene
+Hofereignisse reichen von Reichstribut bis zum Grenzkrieg. Gewöhnliche und
+kaiserliche Ereignisse treten in unregelmäßigen Abständen von zwei oder drei
+Jahren auf.
+
+Die Kurfürsten vergleichen bei jeder Wahl die
 letzten fünf Jahre: Finanzen, Versorgung, Zufriedenheit, Ausbau und Bevölkerung.
 Drei Stimmen reichen zum Sieg. Ohne Mehrheit folgt eine Stichwahl; bei
 Stimmengleichheit entscheidet der Gesamtwert, bei völliger Gleichwertigkeit
@@ -82,7 +114,7 @@ Adelstitel werden ab einem Jahresdurchschnitt von 45 / 60 / 75 Punkten verliehen
 Graf, Fürst, Herzog. Sie bleiben erhalten, geben keine Boni und sperren niemanden
 von der abschließenden Wahl aus.
 
-## Spielstände und Updates
+## C64-Spielstände und Updates
 
 Jeder Speicherplatz verwendet zwei kleine SEQ-Dateien. Das Spiel schreibt in die
 ältere Hälfte und liest sie zur Kontrolle zurück; die zuletzt gültige Hälfte
@@ -108,3 +140,23 @@ auf der gesicherten Diskette.
 Die angestrebten 45–60 Minuten sind noch durch menschliche Spieltests zu
 bestätigen. Automatisierte Partien prüfen Funktionsfähigkeit und erste Balance,
 ersetzen aber keinen solchen Spieltest. Echte C64-Hardware wurde nicht geprüft.
+
+### Browser-Regelkern neu bauen
+
+Der Browser verwendet WebAssembly aus den C-Quellen in `src/`. Mit Node.js und
+Zig 0.14.1 im `PATH` lässt sich `web/engine-data.js` neu erzeugen. Führe den
+Befehl im Projektordner `kaiser-iii` aus.
+
+```text
+node web/build-engine.mjs
+```
+
+`node --test web/engine.test.js` prüft Spielstände, Auftragsgrenzen und zwei
+vollständige Partien gegen eine separat kompilierte C-Referenz sowie
+Gebäudeflächen, variable Märkte und das Weiterladen älterer Spielstände.
+
+Der Quellstand verwendet Regelversion 3. Browser-Spielstände werden als Version
+3 gespeichert; Versionen 1 und 2 lassen sich weiter laden. Alte aktive Partien
+werden auf 60 Jahre erweitert; bereits abgeschlossene 30-Jahre-Partien bleiben
+abgeschlossen. Vorhandene C64-Binärdateien
+unter `dist/` werden erst durch einen erfolgreichen C64-Neubau aktualisiert.

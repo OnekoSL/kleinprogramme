@@ -5,7 +5,7 @@ Eine Sammlung kleiner Spiele für Windows, den Browser und Retro-Systeme. In jed
 | Spiel | Plattform | Kurzbeschreibung |
 | --- | --- | --- |
 | [Hanse](hanse/README.md) | Windows, TIC-80 | Rundenbasierter Handel zwischen acht Häfen. Baue Kontore aus, schicke Schiffe los und entwickle dein Handelshaus. |
-| [Kaiser III](kaiser-iii/README.md) | Commodore 64 / VICE | Regiere ein Fürstentum, handle mit Getreide und Land und wirb um die Stimmen der Kurfürsten. |
+| [Kaiser III](kaiser-iii/README.md) | Browser, Commodore 64 / VICE | Regiere ein Fürstentum, handle mit Getreide und Land und wirb um die Stimmen der Kurfürsten. |
 | [Lichter](lichter/README.md) | Browser, PICO-8, TIC-80 | Schalte mit möglichst wenigen Zügen das gesamte Lichterfeld aus. |
 | [Reaktor: Läuft doch!](reaktor/README.md) | TIC-80 | Halte einen fiktiven Reaktor bis zum Schichtende stabil, während Störungen auftreten. |
 | [Salvenkommando](salvenkommando/README.md) | Windows | Schiffeversenken und ein rundenbasiertes Karibikgefecht gegen den Computer oder zu zweit am selben PC. |

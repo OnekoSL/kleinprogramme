@@ -1,0 +1,702 @@
+(() => {
+  'use strict';
+  const names = ['Adlerfels', 'Lindenau', 'Falkenmark', 'Rosenheim'];
+  const titles = ['Freiherr', 'Graf', 'Fürst', 'Herzog'];
+  const personas = ['Verwalter', 'Kaufmann', 'Reformer'];
+  const buildings = ['Kornspeicher', 'Mühle', 'Markthalle', 'Hospital'];
+  const buildingLand = KaiserEngine.BUILDING_LAND;
+  const buildingBase = [180, 220, 260, 180];
+  const buildingUpkeep = [3, 5, 6, 4];
+  const electors = ['Schatzmeister', 'Landeshüter', 'Bürgervertreter', 'Baumeister', 'Reichsverwalter'];
+  const events = ['Ruhiges Jahr', 'Krankheit', 'Unwetterschäden', 'Handelschance', 'Reiche Ernte', 'Dürre', 'Zuwanderung', 'Vorratsschädlinge', 'Schatzfund'];
+  const eventStories = [
+    'Keine besonderen Vorkommnisse in deinem Land.',
+    'Eine Krankheit trifft die Bevölkerung. Ein Hospital verringert die Verluste.',
+    'Ein Unwetter beschädigt Wege und Gebäude. Die Reparaturen müssen bezahlt werden.',
+    'Eine günstige Handelsgelegenheit bringt zusätzliche Einnahmen.',
+    'Eine besonders ertragreiche Ernte erhöht den Kornertrag um 10 %.',
+    'Eine Dürre schmälert die Ernte um 20 %.',
+    'Neue Familien ziehen zu, soweit dein Land noch Platz bietet. Sie müssen bereits in diesem Jahr versorgt werden.',
+    'Schädlinge vernichten einen Teil der Kornvorräte. Kornspeicher verringern den Verlust.',
+    'Ein Schatzfund bereichert die Landeskasse.'
+  ];
+  const imperialEvents = ['', 'Grenzkrieg', 'Reichstribut', 'Hofintrige', 'Reichstag', 'Kaiserhochzeit', 'Friedensvertrag'];
+  const imperialStories = ['',
+    'Ein Grenzkrieg kostet Taler, Korn und Menschenleben. Die Verluste belasten die Zufriedenheit.',
+    'Die Reichsstände zahlen deinem Kaiserhaus einen zusätzlichen Tribut.',
+    'Eine Intrige am Hof verursacht Kosten und erschüttert das Vertrauen in die Regierung.',
+    'Ein erfolgreicher Reichstag bringt Einnahmen und stärkt die Zufriedenheit.',
+    'Eine prächtige Kaiserhochzeit kostet Geld und erfreut die Bevölkerung.',
+    'Ein Friedensvertrag bringt zusätzliche Einnahmen und neue Zuversicht.'
+  ];
+  const noBuild = 4;
+  const years = 60;
+  const electionInterval = 30;
+  const number = new Intl.NumberFormat('de-DE');
+  const format = value => number.format(value);
+  const signed = value => value > 0 ? '+' + format(value) : format(value);
+  const get = id => document.getElementById(id);
+  const screen = get('screen');
+  const modal = get('modal');
+  const modalContent = get('modal-content');
+
+  if (new URLSearchParams(location.search).get('lang') === 'en') {
+    const portfolio = get('portfolio-link');
+    if (portfolio) portfolio.href = '../../en/index.html#spiele';
+    const privacy = get('privacy-link');
+    if (privacy) {
+      privacy.href = '../../en/privacy.html#kaiser-iii-spielstand';
+      privacy.lang = 'en';
+      privacy.textContent = 'Privacy policy';
+    }
+  }
+
+  let engine;
+  let phase = 'home';
+  let view = 'countries';
+  let world;
+  let humanSeats = [];
+  let preferences = [];
+  let submitted = [];
+  let draft = null;
+  let approved = null;
+  let active = 0;
+  let reports = [];
+  let reportPage = 0;
+  let ranked;
+  let freeBackup = null;
+
+  const campaignYears = () => world.campaignYears || years;
+  const generation = () => world.generation || (world.year <= electionInterval ? 1 : 2);
+  const isEmperor = index => Boolean(world.emperorMask & (1 << index));
+  const role = index => isEmperor(index) ? 'Kaiserhaus' : 'Fürstenhaus';
+  const houses = mask => names.filter((_, index) => mask & (1 << index));
+  const afterYearPhase = () => world.year > campaignYears() ? 'election'
+    : world.year === electionInterval + 1 && world.firstElection ? 'succession' : 'overview';
+
+  function action(label, name, primary = false, extra = '') {
+    return `<button type="button" data-action="${name}"${primary ? ' class="primary"' : ''} ${extra}>${label}</button>`;
+  }
+
+  function stats(items, extra = '') {
+    return `<dl class="stats ${extra}">${items.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+  }
+
+  function holdings(player, extra) {
+    return stats([
+      ['Taler', format(player.cash)], ['Korn', format(player.grain)],
+      ['Einwohner', format(player.people)], ['Land', format(player.land)],
+      ['Durch Gebäude belegt', format(player.buildingLand)], ['Für Korn frei', format(player.farmland)],
+      ['Zufriedenheit', player.happy + ' / 100'],
+      ['Kredit / Rückstand', format(player.debt) + ' / ' + format(player.arrears)]
+    ], extra);
+  }
+
+  function yearHeading(title, detail, control = '') {
+    return `<header class="heading-row"><div><p class="overline">${detail}</p><h1 tabindex="-1">${title}</h1></div>${control}</header>`;
+  }
+
+  function changePhase(next) {
+    phase = next;
+    render();
+    screen.querySelector('h1').focus();
+  }
+
+  function renderHome() {
+    return `<header class="title-block">
+      <h1 tabindex="-1">Vier Länder. Eine Krone.</h1>
+      <p>Führe dein Haus durch zwei Generationen und 60 Jahre. Gewinne nach 30 Jahren die Kaiserkrone und verteidige sie bei der Nachfolgewahl.</p>
+    </header>
+    <div class="home-grid">
+      <section class="panel" aria-labelledby="new-game-title">
+        <h2 id="new-game-title">Neue Partie</h2>
+        <p class="muted">Spielt nacheinander am selben Gerät. Freie Plätze übernimmt der Computer.</p>
+        <form id="new-game">
+          <fieldset class="player-count"><legend>Menschliche Spieler</legend>
+            <div class="segmented">${names.map((_, index) => `<label><input type="radio" name="humans" value="${index + 1}" ${index === 0 ? 'checked' : ''}><span>${index + 1}</span></label>`).join('')}</div>
+          </fieldset>
+          <div class="actions"><button type="submit" class="primary">Partie beginnen</button></div>
+        </form>
+      </section>
+      <section class="panel" aria-labelledby="observe-title">
+        <h2 id="observe-title">Computer beobachten</h2>
+        <p class="muted">Vier Computerfürsten regieren. Du verfolgst ihre Entscheidungen in den Jahresberichten.</p>
+        <div class="actions">${action('Beobachtung starten', 'observe')}</div>
+      </section>
+    </div>`;
+  }
+
+  function partyLabel(player, index) {
+    return player.human ? `Spieler ${humanSeats.indexOf(index) + 1}` : `KI · ${personas[player.persona]}`;
+  }
+
+  function countryCards() {
+    return `<div class="countries">${world.player.map((player, index) => `<section class="panel country">
+      <h2>${names[index]}</h2>
+      <p class="muted small">${titles[player.title]} · ${role(index)} · ${partyLabel(player, index)}</p>
+      ${holdings(player)}
+      <details class="details"><summary>Gebäude</summary>
+        <ul>${buildings.map((name, b) => `<li>${name} · Stufe ${player.building[b]}<small class="building-effect">${buildingEffect(b, player.building[b])} · ${player.building[b] * buildingLand[b]} Land</small></li>`).join('')}</ul>
+        ${action('Gebäudeinfo', 'inspect-buildings', false, `class="building-info-link" data-value="${index}"`)}
+      </details>
+    </section>`).join('')}</div>`;
+  }
+
+  function marketPanel() {
+    return `<section class="panel" aria-label="Markt">
+      <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Ware</th><th scope="col" class="numeric">Taler / Einheit</th><th scope="col" class="numeric">Außenmarkt bietet</th><th scope="col" class="numeric">Außenmarkt kauft</th></tr></thead>
+        <tbody>${['Korn', 'Land'].map((name, i) => `<tr><th scope="row">${name}</th><td class="numeric">${format(world.price[i])}</td><td class="numeric">${format(world.supply[i])}</td><td class="numeric">${format(world.demand[i])}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <p class="muted small">Angebot und Nachfrage wechseln jedes Jahr: jeweils 600–1.800 Korn und 30–90 Land. Die angezeigten Mengen gelten gemeinsam für alle Länder. Die Handelsgebühr beträgt 5 %. Bei Knappheit werden Aufträge anteilig ausgeführt.</p>
+    </section>`;
+  }
+
+  function voteName(index) {
+    return names[index] || 'Enthaltung';
+  }
+
+  function councilPanel() {
+    const poll = engine.election();
+    return `<section class="panel" aria-label="Kurfürsten">
+      <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Kurfürst</th>${names.map(name => `<th scope="col" class="numeric">${name}</th>`).join('')}<th scope="col">Derzeitige Stimme</th></tr></thead>
+        <tbody>${electors.map((name, i) => `<tr><th scope="row">${name}</th>${world.player.map(player => `<td class="numeric">${player.ratings[i]}</td>`).join('')}<td>${voteName(poll.first[i])}</td></tr>`).join('')}
+        <tr><th scope="row">Gesamtpunkte</th>${world.player.map(player => `<td class="numeric">${player.totalRating}</td>`).join('')}<td></td></tr></tbody>
+      </table></div>
+      <p class="muted small">Die Punkte stammen aus den letzten fünf abgeschlossenen Jahren. ${campaignYears() === electionInterval ? 'Diese frühere Partie endet mit der Wahl nach 30 Jahren.' : 'Nach Jahr 30 wird das Kaiserhaus gewählt, nach Jahr 60 entscheidet die Nachfolgewahl über die Krone.'}</p>
+    </section>`;
+  }
+
+  function dynastyPanel() {
+    const crowned = houses(world.emperorMask);
+    return `<section class="panel" aria-label="Dynastie und Hofstaat">
+      <h2>Generation ${generation()} · ${campaignYears()} Jahre</h2>
+      <p>${campaignYears() === electionInterval ? 'Diese abgeschlossene Partie wurde nach den früheren Regeln über 30 Jahre gespielt.'
+        : crowned.length ? `${crowned.length === 1 ? 'Das Kaiserhaus' : 'Die Kaiserhäuser'} ${crowned.join(' und ')} ${crowned.length === 1 ? 'regiert' : 'regieren'} seit der ersten Wahl. Die Söhne führen ihre Häuser mit allen Einwohnern, Vorräten, Gebäuden und Schulden weiter.`
+        : 'Nach 30 Jahren wählen die Kurfürsten das Kaiserhaus. Die zweite Generation übernimmt alle Einwohner, Vorräte, Gebäude und Schulden; nach weiteren 30 Jahren folgt die Nachfolgewahl.'}</p>
+      ${crowned.length > 1 ? '<p class="notice small">Die Krone wird geteilt. Jedes Kaiserhaus erhält die vollen Einnahmen, trägt seinen eigenen Hofstaat und erlebt eigene Reichsereignisse.</p>' : ''}
+      ${campaignYears() > electionInterval ? `<dl class="help-list">
+        <div><dt>Kaiserliches Einkommen</dt><dd>In den Jahren 31–60 erhält jedes Kaiserhaus jährlich bis zu 180 zusätzliche Taler. Die Kasse kann höchstens 60.000 Taler halten.</dd></div>
+        <div><dt>Hofstaat</dt><dd>Jährlich 120 Taler plus 1 Taler je 25 Einwohner (abgerundet). Maßgeblich ist die Bevölkerung nach den Ereignissen. Der normale Unterhalt kommt hinzu; fehlendes Geld wird zum Rückstand.</dd></div>
+        <div><dt>Ereignisse</dt><dd>Alle zwei oder drei Jahre tritt in jedem Land ein Ereignis auf: Krankheit, Unwetterschäden, Handelschance, reiche Ernte, Dürre, Zuwanderung, Vorratsschädlinge oder Schatzfund. Das sind ungefähr 13–15 Ereignisjahre je Generation.</dd></div>
+        <div><dt>Reichsereignisse</dt><dd>An denselben Ereignisjahren erlebt jedes Kaiserhaus zusätzlich Grenzkrieg, Reichstribut, Hofintrige, Reichstag, Kaiserhochzeit oder Friedensvertrag. Die tatsächlichen Gewinne und Verluste stehen im Jahresbericht.</dd></div>
+        <div><dt>Dynastiewertung</dt><dd>Die Punkte beider Wahlen zählen zusammen: bis zu 500 nach Jahr 30 und bis zu 500 nach Jahr 60, insgesamt höchstens 1.000 Punkte.</dd></div>
+      </dl>` : ''}
+    </section>`;
+  }
+
+  function overviewContent() {
+    if (view === 'market') return marketPanel();
+    if (view === 'council') return councilPanel();
+    if (view === 'dynasty') return dynastyPanel();
+    return countryCards();
+  }
+
+  function renderOverview() {
+    const tabs = [['countries', 'Länder'], ['market', 'Markt'], ['council', 'Kurfürsten'], ['dynasty', 'Dynastie']];
+    return yearHeading(`Regierungsjahr ${world.year}`, `Generation ${generation()} · ${world.year - 1} von ${campaignYears()} Jahren abgeschlossen`,
+      action(humanSeats.length ? 'Planung beginnen' : 'Jahr auswerten', 'begin', true))
+      + `<nav class="tabs" aria-label="Jahresübersicht">${tabs.map(([id, label]) => action(label, 'view', false, `data-value="${id}" aria-pressed="${id === view}"`)).join('')}</nav>
+        <div id="overview-content">${overviewContent()}</div>`;
+  }
+
+  function renderHandoff() {
+    return yearHeading(`Spielerwechsel`, `Regierungsjahr ${world.year} · Generation ${generation()}`)
+      + `<section class="panel">
+        <h2>${names[active]} übernimmt</h2>
+        <p class="muted">Gib das Gerät an ${partyLabel(world.player[active], active)} weiter. Bestätigte Aufträge bleiben verdeckt.</p>
+        <div class="actions">${action('Meine Planung öffnen', 'take-seat', true)}</div>
+      </section>`;
+  }
+
+  function numericField(name, label, min, max, hint) {
+    return `<label class="field">
+      <span>${label}</span>
+      <input type="number" name="${name}" min="${min}" max="${max}" step="1" value="${draft[name]}" required aria-describedby="${name}-hint">
+      <small id="${name}-hint">${hint}</small>
+    </label>`;
+  }
+
+  function option(value, label, field, disabled = false) {
+    return `<option value="${value}"${Number(value) === draft[field] ? ' selected' : ''}${disabled ? ' disabled' : ''}>${label}</option>`;
+  }
+
+  function buildHint(index) {
+    const player = world.player[active];
+    if (player.arrears) return 'Rückstände sperren den Ausbau.';
+    if (index === noBuild) return 'Gebäude belegen Ackerland.';
+    return `${buildingLand[index]} Land · ${buildingEffect(index, player.building[index] + 1)}`;
+  }
+
+  function buildingEffect(index, level) {
+    return [
+      `Lager ${format(1000 + level * 1200)} Korn, Verderb ${10 - level * 3} %`,
+      `Ernte +${level * 15} %`,
+      `Einkommen +${level * 65} Taler/Jahr`,
+      `Krankheitsverlust ${4 - level} % statt 4 %`
+    ][index];
+  }
+
+  function buildingPanel(who = active) {
+    const player = world.player[who];
+    const effects = [
+      'Jede Stufe erhöht die Lagerkapazität um 1.200 Korn und senkt den jährlichen Verderb um 3 Prozentpunkte. Ohne Speicher: 1.000 Korn Kapazität und 10 % Verderb. Überschüsse über der Kapazität gehen verloren.',
+      'Jede Stufe erhöht die Ernte um 15 % des Grundertrags. Stufe 3 liefert damit 45 % mehr Korn. Arbeitskräfte, Saatgut, Wetter und freie Anbaufläche bestimmen weiterhin die Ernte.',
+      'Jede Stufe bringt jährlich 65 Taler zusätzlich zu den Steuern. Stufe 3 liefert 195 Taler im Jahr.',
+      'Bei einem Krankheitsereignis sinkt der Bevölkerungsverlust von 4 % ohne Hospital um 1 Prozentpunkt je Stufe: auf 3 %, 2 % oder 1 %. Das Hospital verhindert das Ereignis nicht.'
+    ];
+    return `<p class="muted small">${names[who]}: ${format(player.land)} Land insgesamt, ${format(player.buildingLand)} bebaut, ${format(player.farmland)} für Korn frei. Für die Ernte müssen außerdem Arbeitskräfte und Saatgut reichen.</p>
+      <p class="small">Ein Ausbau pro Jahr, höchstens Stufe 3. Die zusätzliche Fläche wird sofort belegt; Wirkung und Unterhalt beginnen im Folgejahr. Gebaut wird nach dem Handel, wenn Geld und freie Fläche reichen. Bebautes Land kann nicht verkauft werden; mindestens 50 Land bleiben erhalten.</p>
+      <div class="building-guide">${buildings.map((name, index) => `<section aria-labelledby="building-${index}-title">
+        <h3 id="building-${index}-title">${name} <span class="muted small">Aktuell Stufe ${player.building[index]}</span></h3>
+        <p>${effects[index]}</p>
+        <p><strong>Jeder Ausbau benötigt ${buildingLand[index]} zusätzliches Land.</strong></p>
+        <div class="table-wrap"><table aria-label="${name}: Ausbaukosten und Landbedarf">
+          <thead><tr><th scope="col">Stufe</th><th scope="col" class="numeric">Bau<br><small>Taler</small></th><th scope="col" class="numeric">Unterhalt<br><small>Taler/Jahr</small></th><th scope="col" class="numeric">Belegt<br><small>Land gesamt</small></th></tr></thead>
+          <tbody>${[1, 2, 3].map(level => `<tr><th scope="row">${level}</th><td class="numeric">${format(buildingBase[index] * level * level)}</td><td class="numeric">${buildingUpkeep[index] * level * level}</td><td class="numeric">${buildingLand[index] * level}</td></tr>`).join('')}</tbody>
+        </table></div>
+      </section>`).join('')}</div>`;
+  }
+
+  function renderOrders() {
+    const player = world.player[active];
+    const buildOptions = buildings.map((name, i) => {
+      const cost = engine.buildCost(active, i);
+      const available = cost > 0 && player.arrears === 0;
+      const level = player.building[i] + 1;
+      const label = cost ? `${name} · Stufe ${level} · ${format(cost)} Taler · ${buildingLand[i]} Land` : `${name} · Höchststufe`;
+      return option(i, label, 'build', !available);
+    }).join('');
+    return yearHeading(names[active], `Jahr ${world.year} · Gen. ${generation()} · ${role(active)}`)
+      + `<div class="plan-grid">
+        <section class="panel plan-form" aria-labelledby="orders-title">
+          <h2 id="orders-title">Jahresaufträge</h2>
+          <form id="orders">
+            <div class="fields">
+              ${numericField('tax', 'Steuern (%)', 0, 40, '0–40 %')}
+              <label class="field"><span>Versorgung</span>
+                <select name="ration">${[80, 100, 120].map(value => option(value, value + ' %', 'ration')).join('')}</select>
+                <small>100 % = Normalbedarf</small>
+              </label>
+              ${numericField('grain', 'Korn handeln', -4000, 4000, `${format(world.price[0])} Taler · Angebot ${format(world.supply[0])} · + Kauf / − Verkauf`)}
+              ${numericField('land', 'Land handeln', -200, 200, `${format(world.price[1])} Taler · Angebot ${format(world.supply[1])} · + Kauf / − Verkauf`)}
+              <div class="field"><div class="field-label"><label for="build-select">Ausbau</label>${action('Gebäudeinfo', 'inspect-buildings', false, 'class="building-info-link"')}</div>
+                <select id="build-select" name="build" aria-label="Ausbau" aria-describedby="build-hint">${option(noBuild, 'Kein Ausbau', 'build')}${buildOptions}</select>
+                <small id="build-hint" aria-live="polite">${buildHint(draft.build)}</small>
+              </div>
+              ${numericField('loan', 'Kredit / Tilgung', -4000, 4000, `Limit ${format(player.creditLimit)} Taler · + Kredit / − Tilgung`)}
+            </div>
+            <div class="plan-actions">
+              <div class="actions" role="group" aria-label="Planungshilfen">
+                ${action('Bestand', 'inspect-stock', false, 'class="plan-stock-trigger"')}
+                ${action('Markt', 'inspect-market')}
+                ${action('Reich & Wahl', 'inspect-council')}
+              </div>
+              <div class="actions">
+                ${ranked?.run ? '' : action('Vorschau', 'preview')}
+                <button type="submit" class="primary">Aufträge prüfen</button>
+              </div>
+            </div>
+          </form>
+        </section>
+        <section class="panel plan-stock" aria-labelledby="plan-stock-title">
+          <h2 id="plan-stock-title">Zu Jahresbeginn</h2>
+          ${holdings(player)}
+        </section>
+      </div>`;
+  }
+
+  function reportStats(report) {
+    return stats([
+      ['Steuern', format(report.tax) + ' Taler'], ['Einnahmen gesamt', format(report.income) + ' Taler'], ['Unterhalt / Ereigniskosten', format(report.cost) + ' Taler'],
+      ['Ernte', format(report.harvest) + ' Korn'], ['Saatgut', format(report.seed) + ' Korn'], ['Nahrung', format(report.food) + ' / ' + format(report.need)],
+      ['Lagerverlust', format(report.loss) + ' Korn'], ['Versorgung', report.coverage + ' %'], ['Einwohner', signed(report.population)]
+    ], 'report-stats');
+  }
+
+  function eventEffects(report, prefix) {
+    if (!['Cash', 'Grain', 'People', 'Happy'].some(field => Object.hasOwn(report, prefix + field))) {
+      return 'Die Einzelwirkung wurde in diesem älteren Jahresbericht noch nicht getrennt erfasst.';
+    }
+    const changes = [];
+    const cash = report[prefix + 'Cash'] || 0;
+    if (cash) changes.push(cash > 0 ? `Einnahmen: ${signed(cash)} Taler` : `Kosten: ${format(-cash)} Taler`);
+    for (const [field, unit] of [['Grain', 'Korn'], ['People', 'Einwohner'], ['Happy', 'Zufriedenheit']]) {
+      const amount = report[prefix + field] || 0;
+      if (amount) changes.push(`${unit}: ${signed(amount)}`);
+    }
+    return changes.length ? changes.join(' · ') : 'Keine zusätzliche Bestandsänderung durch dieses Ereignis.';
+  }
+
+  function eventReport(report) {
+    const regular = report.event || 0;
+    const imperial = report.imperialEvent || 0;
+    return `<div class="event-report">
+      <section aria-label="Landesereignis"><h3>${events[regular]}</h3><p>${eventStories[regular]}</p>
+        ${regular ? `<p class="event-effects">${eventEffects(report, 'event')}</p>` : ''}</section>
+      ${imperial ? `<section aria-label="Reichsereignis"><h3>Reichsereignis · ${imperialEvents[imperial]}</h3><p>${imperialStories[imperial]}</p><p class="event-effects">${eventEffects(report, 'imperial')}</p></section>` : ''}
+      ${report.courtCost || report.imperialIncome ? `<section aria-label="Kaiserliches Einkommen und Hofstaat"><h3>Kaiserhaus und Hofstaat</h3>
+        ${stats([['Kaiserliches Einkommen', format(report.imperialIncome || 0) + ' Taler'], ['Hofstaat', format(report.courtCost || 0) + ' Taler']])}</section>` : ''}
+      <p class="muted small">Ereignisse und Hofstaat sind in den Gesamtwerten enthalten. Ereigniskosten können Rückstände erzeugen. Die Einwohneränderung umfasst außerdem das normale Wachstum; Kornverluste stehen bereits im Lagerverlust, Ernteereignisse im Ertrag.</p>
+    </div>`;
+  }
+
+  function imperialNews(who) {
+    const news = reports.flatMap((report, index) => index !== who && report.imperialEvent ? [{ report, index }] : []);
+    if (!news.length) return '';
+    return `<details class="details imperial-news"><summary>Aus dem Kaiserhaus · ${news.map(({ report, index }) => `${names[index]}: ${imperialEvents[report.imperialEvent]}`).join(' · ')}</summary>
+      <div class="event-report">${news.map(({ report, index }) => `<section><h3>${names[index]} · ${imperialEvents[report.imperialEvent]}</h3><p>${imperialStories[report.imperialEvent]}</p><p class="event-effects">${eventEffects(report, 'imperial')}</p></section>`).join('')}</div>
+    </details>`;
+  }
+
+  function renderReport() {
+    const seats = humanSeats.length ? humanSeats : names.map((_, index) => index);
+    const who = seats[reportPage];
+    const report = reports[who];
+    const player = world.player[who];
+    const lastReport = reportPage === seats.length - 1;
+    const nextPhase = afterYearPhase();
+    const button = !lastReport ? 'Nächster Bericht' : nextPhase === 'succession' ? 'Zur ersten Kaiserwahl'
+      : nextPhase === 'election' ? campaignYears() === electionInterval ? 'Zur Kaiserwahl' : 'Zur Nachfolgewahl' : 'Nächstes Jahr';
+    return yearHeading(`Jahresbericht · ${names[who]}`, `Jahr ${world.year - 1} · Bericht ${reportPage + 1} von ${seats.length}`, action(button, 'report-next', true))
+      + `<section class="panel">
+        <div class="panel-head"><h2>Jahresergebnis</h2><strong>Erntewetter ${report.weather} %</strong></div>
+        ${reportStats(report)}
+        ${eventReport(report)}
+        ${imperialNews(who)}
+        <p class="muted">Ausgeführter Handel · ${signed(report.traded[0])} Korn · ${signed(report.traded[1])} Land</p>
+        <p class="muted">Ausbau · ${buildings[report.built] || 'Kein Ausbau'}${report.promotion ? ' · Neuer Titel: ' + titles[player.title] : ''}</p>
+      </section>
+      <section class="panel"><h2>Bestand nach dem Jahr</h2>
+        <div class="section-gap">${holdings(player, 'report-stats')}</div>
+      </section>`;
+  }
+
+  function electionBody(election, totals, dynastyTotals = null) {
+    const winners = names.filter((_, index) => election.winners & (1 << index));
+    const result = winners.length === 1 ? `${winners[0]} gewinnt die Krone` : `${winners.join(', ')} teilen die Krone`;
+    return `<section class="panel">
+        <h2>${result}</h2>
+        <p class="muted">${election.runoff ? 'Die Entscheidung fiel in der Stichwahl.' : 'Die Entscheidung fiel im ersten Wahlgang.'}</p>
+        ${stats(names.map((name, index) => [name, `${election.votes[index]} ${election.votes[index] === 1 ? 'Stimme' : 'Stimmen'} · ${totals[index]} Wahlpunkte${dynastyTotals ? `<small class="building-effect">${format(dynastyTotals[index])} / 1.000 Dynastiepunkte</small>` : ''}`]))}
+      </section>
+      <section class="panel"><div class="table-wrap"><table>
+        <thead><tr><th scope="col">Kurfürst</th><th scope="col">Erster Wahlgang</th>${election.runoff ? '<th scope="col">Stichwahl</th>' : ''}</tr></thead>
+        <tbody>${electors.map((name, i) => `<tr><th scope="row">${name}</th><td>${voteName(election.first[i])}</td>${election.runoff ? '<td>' + voteName(election.final[i]) + '</td>' : ''}</tr>`).join('')}</tbody>
+      </table></div></section>`;
+  }
+
+  function renderSuccession() {
+    const election = world.firstElection;
+    return yearHeading('Die erste Kaiserwahl', '30 von 60 Jahren · Die zweite Generation übernimmt', action('Zweite Generation beginnen', 'continue-generation', true))
+      + electionBody(election, election.totals)
+      + `<section class="panel"><h2>Die Söhne führen die Häuser weiter</h2>
+        <p>Alle Einwohner, Vorräte, Gebäude, Schulden und die Zufriedenheit bleiben erhalten. Die erste Wahl ist entschieden; ihr Ergebnis und ihre Punkte bleiben gespeichert.</p>
+        <p>${houses(election.winners).join(' und ')} ${houses(election.winners).length === 1 ? 'stellt das Kaiserhaus' : 'teilen sich die Kaiserwürde'}. Von Jahr 31 bis 60 kommen kaiserliche Einnahmen, Hofstaatkosten und besondere Reichsereignisse hinzu. Nach Jahr 60 wird erneut gewählt.</p>
+        ${houses(election.winners).length > 1 ? '<p class="notice small">Jedes Kaiserhaus erhält die vollen Einnahmen und trägt seinen eigenen Hofstaat.</p>' : ''}
+      </section>`;
+  }
+
+  function renderElection() {
+    const election = engine.election();
+    const first = world.firstElection;
+    const isDynasty = campaignYears() > electionInterval && first;
+    const totals = world.player.map(player => player.totalRating);
+    let succession = '';
+    if (isDynasty) {
+      const retained = election.winners & first.winners;
+      const newcomers = election.winners & ~first.winners;
+      if (election.winners === first.winners) succession = houses(election.winners).length === 1
+        ? `Der Sohn aus Haus ${houses(election.winners)[0]} verteidigt die Kaiserkrone.`
+        : `Die Söhne aus ${houses(election.winners).join(' und ')} behalten die geteilte Kaiserkrone.`;
+      else if (!retained) succession = `Die Kaiserkrone wechselt von ${houses(first.winners).join(' und ')} zu ${houses(election.winners).join(' und ')}.`;
+      else if (!newcomers) succession = houses(retained).length === 1
+        ? `Der Sohn aus Haus ${houses(retained)[0]} regiert nun allein. ${houses(first.winners & ~election.winners).join(' und ')} ${houses(first.winners & ~election.winners).length === 1 ? 'verliert den Anteil' : 'verlieren ihre Anteile'} an der Kaiserkrone.`
+        : `${houses(retained).join(' und ')} behalten die geteilte Kaiserkrone. ${houses(first.winners & ~election.winners).join(' und ')} ${houses(first.winners & ~election.winners).length === 1 ? 'scheidet' : 'scheiden'} aus der Kaiserwürde aus.`;
+      else succession = `${houses(retained).join(' und ')} ${houses(retained).length === 1 ? 'behauptet' : 'behaupten'} sich. ${houses(newcomers).join(' und ')} ${houses(newcomers).length === 1 ? 'kommt' : 'kommen'} zur geteilten Kaiserkrone hinzu.`;
+    }
+    return yearHeading(isDynasty ? 'Die Nachfolgewahl' : 'Die Kaiserwahl', `${campaignYears()} Regierungsjahre abgeschlossen`, ranked?.run ? '' : action('Neue Partie', 'finish', true))
+      + (succession ? `<p class="notice">${succession}</p>` : '')
+      + electionBody(election, totals, isDynasty ? totals.map((value, index) => value + first.totals[index]) : null)
+      + (isDynasty ? `<section class="panel"><h2>Wertung der beiden Generationen</h2>
+        <p class="muted small">Die Dynastiewertung zählt die Punkte beider Wahlen zusammen. Die Krone wird mit den Stimmen der Nachfolgewahl vergeben.</p>
+        <div class="table-wrap"><table><thead><tr><th scope="col">Haus</th><th scope="col" class="numeric">Wahl nach 30 Jahren</th><th scope="col" class="numeric">Wahl nach 60 Jahren</th><th scope="col" class="numeric">Gesamt</th></tr></thead>
+        <tbody>${names.map((name, index) => `<tr><th scope="row">${name}</th><td class="numeric">${first.totals[index]}</td><td class="numeric">${totals[index]}</td><td class="numeric">${format(first.totals[index] + totals[index])}</td></tr>`).join('')}</tbody></table></div>
+      </section>` : '');
+  }
+
+  const views = {home: renderHome, overview: renderOverview, handoff: renderHandoff,
+    orders: renderOrders, report: renderReport, succession: renderSuccession, election: renderElection};
+
+  function render() {
+    get('menu-button').hidden = !!ranked?.run || phase === 'home' || phase === 'election';
+    get('slots-button').disabled = !!ranked?.run || (phase !== 'home' && phase !== 'overview');
+    screen.dataset.phase = phase;
+    screen.innerHTML = views[phase]();
+  }
+
+  function startSession() {
+    world = engine.world();
+    humanSeats = world.player.flatMap((player, index) => player.human ? [index] : []);
+    preferences = names.map(() => engine.defaultOrder());
+    view = 'countries';
+    changePhase(afterYearPhase());
+  }
+
+  function newGame(humans) {
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+    engine.newGame(humans, seed);
+    startSession();
+  }
+
+  function startPlanning() {
+    submitted = [];
+    if (!humanSeats.length) {
+      settle();
+      return;
+    }
+    active = humanSeats[0];
+    if (humanSeats.length > 1) changePhase('handoff');
+    else takeSeat();
+  }
+
+  function collectDraft() {
+    const fields = new FormData(get('orders'));
+    return Object.fromEntries([...fields].map(([field, value]) => [field, Number(value)]));
+  }
+
+  function hasChanges(request, normalized) {
+    return Object.keys(normalized).some(field => request[field] !== normalized[field]);
+  }
+
+  function previewOrder() {
+    if (ranked?.run) return;
+    const form = get('orders');
+    if (!form.reportValidity()) return;
+    const request = collectDraft();
+    const normalized = engine.normalize(active, request);
+    const {player, report} = engine.preview(active, normalized);
+    openModal('Vorschau', `<p class="muted small">Normale Ernte, vollständiger Handel, keine Zufallsereignisse.</p>
+      ${hasChanges(request, normalized) ? '<p class="notice small">Die Vorschau rechnet mit den zulässigen Auftragsmengen.</p>' : ''}
+      ${stats([['Ernte', format(report.harvest) + ' Korn'], ['Nahrung', format(report.food) + ' / ' + format(report.need)], ['Taler zum Jahresende', format(player.cash)], ['Korn zum Jahresende', format(player.grain)], ['Einwohner', signed(report.population)], ['Zufriedenheit', player.happy + ' / 100']])}
+      <div class="actions">${action('Zur Planung', 'close-dialog')}</div>`);
+  }
+
+  function reviewOrder() {
+    draft = collectDraft();
+    const normalized = engine.normalize(active, draft);
+    if (hasChanges(draft, normalized)) {
+      const fields = {grain: 'Korn', land: 'Land', loan: 'Kredit / Tilgung', build: 'Ausbau', tax: 'Steuern', ration: 'Versorgung'};
+      const changes = Object.keys(normalized).filter(field => draft[field] !== normalized[field]).map(field => {
+        const value = field === 'build' ? buildings[normalized[field]] || 'Kein Ausbau' : signed(normalized[field]);
+        return fields[field] + ' ' + value;
+      });
+      draft = normalized;
+      render();
+      get('orders').querySelector('button[type="submit"]').focus({ preventScroll: true });
+      openModal('Aufträge angepasst', `<p>Prüfe die angepassten Werte und bestätige erneut.</p>
+        <ul>${changes.map(change => `<li>${change}</li>`).join('')}</ul>
+        <div class="actions">${action('Zur Planung', 'close-dialog')}</div>`);
+      return;
+    }
+    approved = normalized;
+    openModal('Aufträge abgeben?', `<p>${names[active]} · Regierungsjahr ${world.year}</p>
+      ${stats([
+        ['Steuern', normalized.tax + ' %'], ['Versorgung', normalized.ration + ' %'],
+        ['Kornhandel', signed(normalized.grain)], ['Landhandel', signed(normalized.land)],
+        ['Kredit / Tilgung', signed(normalized.loan)], ['Ausbau', normalized.build < noBuild ? `${buildings[normalized.build]} · ${buildingLand[normalized.build]} Land` : 'Kein Ausbau']
+      ])}
+      ${normalized.build < noBuild ? '<p class="muted small">Der Ausbau belegt sofort Anbaufläche. Er gelingt nur mit genügend Geld und freiem Land nach dem tatsächlich ausgeführten Handel; seine Wirkung beginnt im Folgejahr.</p>' : ''}
+      <div class="actions">${action('Zur Planung', 'close-dialog')}${action('Verbindlich abgeben', 'submit-order', true)}</div>`);
+  }
+
+  function takeSeat() {
+    draft = {...engine.defaultOrder(), tax: preferences[active].tax, ration: preferences[active].ration};
+    changePhase('orders');
+  }
+
+  function submitOrder() {
+    submitted[active] = approved;
+    preferences[active] = {tax: approved.tax, ration: approved.ration};
+    approved = null;
+    draft = null;
+    modal.close();
+    modalContent.replaceChildren();
+    const next = humanSeats[humanSeats.indexOf(active) + 1];
+    if (next === undefined) settle();
+    else {
+      active = next;
+      changePhase('handoff');
+    }
+  }
+
+  async function settle() {
+    if (ranked?.run) {
+      await ranked.send({ type: 'year', order: submitted[0] });
+      return;
+    }
+    const orders = world.player.map((player, index) => player.human ? submitted[index] : engine.aiOrder(index));
+    reports = engine.settle(orders);
+    world = engine.world();
+    reportPage = 0;
+    changePhase('report');
+  }
+
+  function nextReport() {
+    if (reportPage + 1 < (humanSeats.length || names.length)) {
+      reportPage++;
+      changePhase('report');
+    } else {
+      view = 'countries';
+      changePhase(afterYearPhase());
+    }
+  }
+
+  function openModal(title, content) {
+    modalContent.innerHTML = `<h2 id="dialog-title" tabindex="-1">${title}</h2>${content}`;
+    if (!modal.open) modal.showModal();
+    get('dialog-title').focus();
+  }
+
+  function slotKey(index) {
+    return `kaiser-iii-web-save-${index}`;
+  }
+
+  function readSlot(index) {
+    try {
+      const value = JSON.parse(localStorage.getItem(slotKey(index)));
+      if (!value || !Number.isInteger(value.year) || value.year < 1 || value.year > (value.campaignYears || years) + 1
+          || (value.campaignYears !== undefined && ![electionInterval, years].includes(value.campaignYears))
+          || !Number.isInteger(value.humans) || value.humans < 0 || value.humans > 4 || typeof value.data !== 'string') return null;
+      return value;
+    } catch {
+      return null;
+    }
+  }
+
+  function showSlots(message = '') {
+    if (ranked?.run) return;
+    const slots = [1, 2, 3].map(index => {
+      const saved = readSlot(index);
+      const description = saved ? `Jahr ${saved.year} · Generation ${saved.year <= electionInterval || saved.campaignYears === electionInterval ? 1 : 2} · ${saved.humans ? saved.humans + ' menschliche Spieler' : 'Beobachtung'}` : 'Frei';
+      return `<div class="save-slot">
+        <div class="slot-title"><strong>Platz ${index}</strong><small>${description}</small></div>
+        ${phase === 'overview' ? action('Speichern', 'save', false, `data-value="${index}" aria-label="Auf Platz ${index} speichern"`) : ''}
+        ${action('Laden', 'load', false, `data-value="${index}" aria-label="Platz ${index} laden"${saved ? '' : ' disabled'}`)}
+      </div>`;
+    }).join('');
+    openModal('Spielstände', `<p class="muted small">Drei Speicherplätze in diesem Browser. Speichern ist am Jahresanfang möglich.</p>
+      ${message ? `<p class="notice" role="status">${message}</p>` : ''}${slots}<div class="actions">${action('Schließen', 'close-dialog')}</div>`);
+  }
+
+  function saveSlot(index) {
+    if (ranked?.run) return;
+    if (readSlot(index) && !confirm(`Platz ${index} überschreiben?`)) return;
+    try {
+      localStorage.setItem(slotKey(index), JSON.stringify({year: world.year, campaignYears: campaignYears(), humans: humanSeats.length, data: engine.save()}));
+      showSlots(`Auf Platz ${index} gespeichert.`);
+    } catch {
+      showSlots('Der Browser hat das Speichern abgelehnt.');
+    }
+  }
+
+  function loadSlot(index) {
+    if (ranked?.run) return;
+    const saved = readSlot(index);
+    if (!saved) return;
+    if (phase === 'overview' && !confirm('Die laufende Partie durch den Spielstand ersetzen?')) return;
+    if (!engine.load(saved.data)) {
+      showSlots('Dieser Spielstand ist beschädigt oder stammt aus einer anderen Version.');
+      return;
+    }
+    modal.close();
+    startSession();
+  }
+
+  const actions = {
+    observe: () => newGame(0),
+    begin: startPlanning,
+    'take-seat': takeSeat,
+    preview: previewOrder,
+    'inspect-stock': () => openModal('Zu Jahresbeginn', holdings(world.player[active]) + `<div class="actions">${action('Schließen', 'close-dialog')}</div>`),
+    'inspect-buildings': who => openModal('Gebäude und Landbedarf', buildingPanel(who === undefined ? active : Number(who)) + `<div class="actions">${action('Schließen', 'close-dialog')}</div>`),
+    'submit-order': submitOrder,
+    'report-next': nextReport,
+    'continue-generation': () => { if (phase === 'succession' && afterYearPhase() === 'succession') changePhase('overview'); },
+    'inspect-market': () => openModal('Markt', marketPanel() + `<div class="actions">${action('Schließen', 'close-dialog')}</div>`),
+    'inspect-council': () => openModal('Reich und Kurfürsten', dynastyPanel() + councilPanel() + `<div class="actions">${action('Schließen', 'close-dialog')}</div>`),
+    'close-dialog': () => modal.close(),
+    slots: () => showSlots(),
+    save: index => saveSlot(Number(index)),
+    load: index => loadSlot(Number(index)),
+    help: () => get('help').showModal(),
+    menu: () => {
+      if (confirm('Zum Hauptmenü zurückkehren? Ungespeicherter Fortschritt geht verloren.')) changePhase('home');
+    },
+    finish: () => changePhase('home'),
+    view: next => {
+      view = next;
+      for (const button of screen.querySelectorAll('[data-action="view"]')) button.setAttribute('aria-pressed', String(button.dataset.value === view));
+      get('overview-content').innerHTML = overviewContent();
+    }
+  };
+
+  document.addEventListener('click', event => {
+    const button = event.target.closest('button[data-action]');
+    if (button && !button.disabled && !ranked?.locked) actions[button.dataset.action](button.dataset.value);
+  });
+  screen.addEventListener('submit', event => {
+    event.preventDefault();
+    if (ranked?.locked) return;
+    if (event.target.id === 'new-game') newGame(Number(new FormData(event.target).get('humans')));
+    if (event.target.id === 'orders') reviewOrder();
+  });
+  screen.addEventListener('change', event => {
+    if (event.target.matches('#orders select[name="build"]')) get('build-hint').textContent = buildHint(Number(event.target.value));
+  });
+
+  async function initialize() {
+    try {
+      engine = await KaiserEngine.create();
+      render();
+      if (typeof OnekoGameRun === 'undefined') return;
+      ranked = OnekoGameRun.mount({
+        game: 'kaiser-iii', ruleVersion: 3, host: get('ranked-controls'),
+        description: 'Rangliste · 60 Jahre und zwei Generationen mit Adlerfels gegen drei Computerfürsten. Die Wahlpunkte nach Jahr 30 und 60 zählen zusammen, bis zu 1.000 Punkte.',
+        onStart() {
+          freeBackup = { snapshot: engine.save(), phase, view, world, humanSeats, preferences,
+            submitted, draft, approved, active, reports, reportPage };
+          modal.close();
+        },
+        onState(run) {
+          if (!engine.load(run.state.snapshot)) throw new Error('Der Serverstand konnte nicht geladen werden.');
+          world = engine.world();
+          humanSeats = [0];
+          preferences = names.map(() => engine.defaultOrder());
+          reports = run.state.reports;
+          reportPage = 0;
+          active = 0;
+          submitted = [];
+          approved = null;
+          draft = null;
+          view = 'countries';
+          changePhase(reports.length ? 'report' : afterYearPhase());
+        },
+        onFree() {
+          if (freeBackup) {
+            engine.load(freeBackup.snapshot);
+            ({ phase, view, world, humanSeats, preferences, submitted, draft, approved, active, reports, reportPage } = freeBackup);
+            freeBackup = null;
+          } else phase = 'home';
+          render();
+        },
+        onBusy(value) { screen.inert = value; if (value) modal.close(); }
+      });
+    } catch {
+      screen.innerHTML = '<section class="panel"><h1>Kaiser III</h1><p role="alert">Der Regelkern konnte nicht geladen werden. Prüfe, ob alle Dateien der Browserfassung im selben Ordner liegen und dein Browser WebAssembly unterstützt.</p></section>';
+    }
+  }
+
+  initialize();
+})();
