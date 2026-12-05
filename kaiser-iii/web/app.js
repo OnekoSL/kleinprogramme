@@ -310,9 +310,34 @@
   function reportStats(report) {
     return stats([
       ['Steuern', format(report.tax) + ' Taler'], ['Einnahmen gesamt', format(report.income) + ' Taler'], ['Unterhalt / Ereigniskosten', format(report.cost) + ' Taler'],
-      ['Ernte', format(report.harvest) + ' Korn'], ['Saatgut', format(report.seed) + ' Korn'], ['Nahrung', format(report.food) + ' / ' + format(report.need)],
-      ['Lagerverlust', format(report.loss) + ' Korn'], ['Versorgung', report.coverage + ' %'], ['Einwohner', signed(report.population)]
+      ['Ernte', format(report.harvest) + ' Korn'], ['Saatgut', format(report.seed) + ' Korn'], ['Nahrung · ausgegeben / geplant', format(report.food) + ' / ' + format(report.need) + ' Korn'],
+      ['Lagerverlust', format(report.loss) + ' Korn'], ['Versorgung · Normalbedarf', report.coverage + ' %'], ['Einwohneränderung gesamt', signed(report.population)]
     ], 'report-stats');
+  }
+
+  function populationReport(report, player) {
+    const rows = [['Einwohner zu Jahresbeginn', format(player.people - report.population)]];
+    const detailed = Number.isFinite(report.eventPeople) && Number.isFinite(report.imperialPeople);
+    if (detailed) {
+      if (report.eventPeople) rows.push([events[report.event] || 'Landesereignis', signed(report.eventPeople)]);
+      if (report.imperialPeople) rows.push(['Reichsereignis · ' + (imperialEvents[report.imperialEvent] || 'Bevölkerungsänderung'), signed(report.imperialPeople)]);
+      // The report already includes both event effects in its annual total.
+      const development = report.population - report.eventPeople - report.imperialPeople;
+      const reason = development < 0
+        ? report.coverage < 95 ? 'Abwanderung durch Unterversorgung' : 'Abwanderung durch Unzufriedenheit'
+        : development > 0 ? 'Bevölkerungswachstum' : 'Übrige Bevölkerungsentwicklung';
+      rows.push([reason, signed(development)]);
+    }
+    rows.push(['Einwohner zum Jahresende', format(player.people)]);
+    return `<section class="event-report" aria-label="Einwohnerbilanz">
+      <h3>So ändert sich die Einwohnerzahl</h3>
+      ${stats(rows, 'report-stats')}
+      <p class="muted small">${detailed
+        ? 'Die Einwohneränderung gesamt ist die Summe aller Zu- und Abgänge dieses Jahres.'
+        : 'Dieser ältere Bericht enthält keine getrennten Einwohnerwirkungen der Ereignisse. Angezeigt werden der Anfangs- und Endbestand; die Einzelursachen lassen sich daraus nicht sicher aufschlüsseln.'}</p>
+      ${detailed && report.event === 6 && report.eventPeople > 0 && report.coverage < 95
+        ? '<p class="notice small">Die Zuwanderung wird vor der Versorgung eingerechnet. Bei weniger als 95 % des Normalbedarfs wandern Einwohner ab. Dieser Verlust kann größer sein als der Zuzug.</p>' : ''}
+    </section>`;
   }
 
   function eventEffects(report, prefix) {
@@ -338,7 +363,7 @@
       ${imperial ? `<section aria-label="Reichsereignis"><h3>Reichsereignis · ${imperialEvents[imperial]}</h3><p>${imperialStories[imperial]}</p><p class="event-effects">${eventEffects(report, 'imperial')}</p></section>` : ''}
       ${report.courtCost || report.imperialIncome ? `<section aria-label="Kaiserliches Einkommen und Hofstaat"><h3>Kaiserhaus und Hofstaat</h3>
         ${stats([['Kaiserliches Einkommen', format(report.imperialIncome || 0) + ' Taler'], ['Hofstaat', format(report.courtCost || 0) + ' Taler']])}</section>` : ''}
-      <p class="muted small">Ereignisse und Hofstaat sind in den Gesamtwerten enthalten. Ereigniskosten können Rückstände erzeugen. Die Einwohneränderung umfasst außerdem das normale Wachstum; Kornverluste stehen bereits im Lagerverlust, Ernteereignisse im Ertrag.</p>
+      <p class="muted small">Ereignisse und Hofstaat sind in den Gesamtwerten enthalten und werden nicht erneut addiert. Ereigniskosten können Rückstände erzeugen; Kornverluste stehen bereits im Lagerverlust, Ernteereignisse im Ertrag.</p>
     </div>`;
   }
 
@@ -363,6 +388,7 @@
       + `<section class="panel">
         <div class="panel-head"><h2>Jahresergebnis</h2><strong>Erntewetter ${report.weather} %</strong></div>
         ${reportStats(report)}
+        ${populationReport(report, player)}
         ${eventReport(report)}
         ${imperialNews(who)}
         <p class="muted">Ausgeführter Handel · ${signed(report.traded[0])} Korn · ${signed(report.traded[1])} Land</p>
@@ -479,7 +505,8 @@
     const {player, report} = engine.preview(active, normalized);
     openModal('Vorschau', `<p class="muted small">Normale Ernte, vollständiger Handel, keine Zufallsereignisse.</p>
       ${hasChanges(request, normalized) ? '<p class="notice small">Die Vorschau rechnet mit den zulässigen Auftragsmengen.</p>' : ''}
-      ${stats([['Ernte', format(report.harvest) + ' Korn'], ['Nahrung', format(report.food) + ' / ' + format(report.need)], ['Taler zum Jahresende', format(player.cash)], ['Korn zum Jahresende', format(player.grain)], ['Einwohner', signed(report.population)], ['Zufriedenheit', player.happy + ' / 100']])}
+      ${stats([['Ernte', format(report.harvest) + ' Korn'], ['Nahrung · ausgegeben / geplant', format(report.food) + ' / ' + format(report.need) + ' Korn'], ['Taler zum Jahresende', format(player.cash)], ['Korn zum Jahresende', format(player.grain)], ['Einwohneränderung gesamt', signed(report.population)], ['Zufriedenheit', player.happy + ' / 100']])}
+      ${populationReport(report, player)}
       <div class="actions">${action('Zur Planung', 'close-dialog')}</div>`);
   }
 
